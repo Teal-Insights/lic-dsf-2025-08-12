@@ -2,7 +2,9 @@
 
 This folder ships the exported-library differential test, the workbook fixture,
 bindings, a graph-build snapshot, and reference parity reports produced against
-excel-grapher's FormulaEvaluator.
+excel-grapher's FormulaEvaluator. The generator writes
+`fixtures/filled_lic_inputs.json` from fixed, illustrative assumptions and the
+published binding addresses for the filled LIC example.
 
 ## Reference results
 

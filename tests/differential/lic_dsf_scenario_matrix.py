@@ -8,12 +8,14 @@ that path is green.
 
 from __future__ import annotations
 
+import json
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 import yaml
-from excel_grapher.series_bindings.ranges import series_data_ranges
+from excel_grapher.core.address_keys import parse_address
+from excel_grapher.series_bindings.ranges import expand_data_range, series_data_ranges
 from fastpyxl.utils.cell import column_index_from_string, coordinate_from_string
 
 from .differential_types import Axis, AxisPoint, Scenario
@@ -23,6 +25,7 @@ _CHART_HEADER_YEAR0 = 2024
 _CHART_HEADER_COL0 = "D"
 
 # Input cells — confirmed leaves on the Chart Data extraction graph.
+INPUT_FIRST_PROJECTION_YEAR = "'Input 1 - Basics'!C18"
 INPUT_DISCOUNT_RATE = "'Input 1 - Basics'!C25"
 INPUT_DEBT_DEFINITION = "'Input 1 - Basics'!C33"
 INPUT_REER_OVERVALUATION = "'Input 1 - Basics'!C31"
@@ -66,10 +69,20 @@ SHOCK_TABLE_SERIES_IDS: tuple[str, ...] = (
 )
 
 
+def _filled_inputs() -> dict[str, Any]:
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures"
+    if (fixtures / "graph_build.meta.json").is_file():
+        return json.loads(
+            (fixtures / "filled_lic_inputs.json").read_text(encoding="utf-8")
+        )
+
+    from .lic_dsf_filled_scenario import filled_lic_writes
+
+    return filled_lic_writes()
+
+
 def build_axes() -> tuple[Axis, ...]:
     """Axis-organized starter sweep for graph-oracle parity."""
-    from .lic_dsf_filled_scenario import INPUT_FIRST_PROJECTION_YEAR, filled_lic_writes
-
     return (
         Axis(
             name="baseline",
@@ -87,7 +100,7 @@ def build_axes() -> tuple[Axis, ...]:
                     label="ghana_style_fill",
                     scenario=Scenario(
                         id="filled_lic",
-                        inputs=filled_lic_writes(),
+                        inputs=_filled_inputs(),
                     ),
                 ),
             ),
@@ -229,11 +242,6 @@ def _scenario_by_row(series: dict[str, Any]) -> dict[int, str]:
 
 @cache
 def _shock_table_cell_labels() -> tuple[tuple[str, str], ...]:
-    from src.workbook_constraints import (
-        expand_sheet_qualified_range,
-        parse_sheet_qualified_spec,
-    )
-
     document = yaml.safe_load(
         (_BINDINGS / "outputs.bindings.yaml").read_text(encoding="utf-8")
     )
@@ -249,8 +257,8 @@ def _shock_table_cell_labels() -> tuple[tuple[str, str], ...]:
             ) from exc
         scenario_by_row = _scenario_by_row(series)
         for data_range in series_data_ranges(series):
-            for address in expand_sheet_qualified_range(data_range):
-                _sheet, a1 = parse_sheet_qualified_spec(address)
+            for address in expand_data_range(data_range):
+                _sheet, a1 = parse_address(address)
                 column, row = coordinate_from_string(a1)
                 try:
                     scenario = scenario_by_row[row]
