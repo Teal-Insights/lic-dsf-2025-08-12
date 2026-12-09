@@ -1,0 +1,40 @@
+---
+title: "Excel parity validation"
+---
+
+LIC-DSF 2025-08-12 includes an exported validation bundle that checks the generated `lic_dsf_2025_08_12` package against the extraction graph. The test evaluates the graph with FormulaEvaluator, applies the same inputs through keyword-only `compute_*` functions, and compares outputs cell by cell.
+
+## Current reference result
+
+The current reference run is **PASS**: **13,296 / 13,296**
+cell-level comparisons passed at `atol = 1e-06, rtol = 1e-12`.
+
+- Result: **PASS**
+- Generated: `2026-11-17T04:36:09+00:00`
+- Passed: **13,296**
+- Failed: **0**
+- Pass rate: **100.00%**
+- Acceptance bar: **100.00%**
+- Evidence: **exported_library**
+
+The sweep covers **13,296** cell-level comparisons against the FormulaEvaluator.
+
+## What Was Tested
+
+The validation imports `lic_dsf_2025_08_12.api`, calls keyword-only `compute_*` for each scenario, and compares those values against excel-grapher's FormulaEvaluator on the same input cells.
+
+## Inspect Or Re-run
+
+The validation bundle is shipped in the source repository under `tests/`.
+The source package includes the workbook, bindings and inputs for the configured scenarios.
+
+- Reference parity report: `tests/results/reference/parity_report.txt`
+- Validation bundle README: `tests/README.md`
+- Differential test harness: `tests/differential/differential_test_exported_library.py`
+
+Run the comparison in a checkout of the exported library:
+
+```pwsh
+uv sync --group validation
+uv run --group validation python -m tests.differential.differential_test_exported_library --layout exported
+```
