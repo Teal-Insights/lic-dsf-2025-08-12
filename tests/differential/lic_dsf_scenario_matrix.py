@@ -23,6 +23,7 @@ _CHART_HEADER_YEAR0 = 2024
 _CHART_HEADER_COL0 = "D"
 
 # Input cells — confirmed leaves on the Chart Data extraction graph.
+INPUT_FIRST_PROJECTION_YEAR = "'Input 1 - Basics'!C18"
 INPUT_DISCOUNT_RATE = "'Input 1 - Basics'!C25"
 INPUT_DEBT_DEFINITION = "'Input 1 - Basics'!C33"
 INPUT_REER_OVERVALUATION = "'Input 1 - Basics'!C31"
@@ -66,9 +67,30 @@ SHOCK_TABLE_SERIES_IDS: tuple[str, ...] = (
 )
 
 
+# Template value of Input 1!C18. Input 3's year-header formulas follow this
+# cell, so a later projection year moves the current-account labels.
+TEMPLATE_FIRST_PROJECTION_YEAR = 2024
+PROJECTION_AXIS_SCENARIO_ID = "projection_axis_2025"
+CURRENT_ACCOUNT_INPUT_ID = "input3_input_3_macro_current_account"
+
+
+def projection_axis_shift(scenario: Scenario) -> int:
+    """Years to slide Input 3 current-account labels for this scenario.
+
+    The scalar first-projection-year shock leaves those labels on the template
+    snapshot. ``projection_axis_2025`` is the case that moves them.
+    """
+    if scenario.id != PROJECTION_AXIS_SCENARIO_ID:
+        return 0
+    raw = scenario.inputs.get(INPUT_FIRST_PROJECTION_YEAR)
+    if raw is None:
+        return 0
+    return int(raw) - TEMPLATE_FIRST_PROJECTION_YEAR
+
+
 def build_axes() -> tuple[Axis, ...]:
     """Axis-organized starter sweep for graph-oracle parity."""
-    from .lic_dsf_filled_scenario import INPUT_FIRST_PROJECTION_YEAR, filled_lic_writes
+    from .lic_dsf_filled_scenario import filled_lic_writes
 
     return (
         Axis(
@@ -173,6 +195,18 @@ def build_axes() -> tuple[Axis, ...]:
                     label="year_2025",
                     scenario=Scenario(
                         id="first_projection_year_2025",
+                        inputs={INPUT_FIRST_PROJECTION_YEAR: 2025},
+                    ),
+                ),
+            ),
+        ),
+        Axis(
+            name="projection_axis",
+            points=(
+                AxisPoint(
+                    label="year_2025",
+                    scenario=Scenario(
+                        id=PROJECTION_AXIS_SCENARIO_ID,
                         inputs={INPUT_FIRST_PROJECTION_YEAR: 2025},
                     ),
                 ),

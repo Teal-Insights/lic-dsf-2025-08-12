@@ -13,7 +13,7 @@ import pandas as pd
 
 from lic_dsf_2025_08_12 import Model, api, as_records
 
-case = Model.from_defaults()
+case = Model.stage_from_defaults().from_defaults()
 ```
 
 ## Public-debt stress ladder
@@ -118,7 +118,7 @@ This is the customized path of the **external** PV-of-debt-to-GDP chart, not the
 
 ## Realism tools and the probability approach
 
-Chart Data is not the only published surface. Realism 1–4 and the Probability approach sheets supply the series behind Output 4 and Output 6. They use the same `from_defaults` / `Model` pattern.
+Chart Data is not the only published surface. Realism 1–4 and the Probability approach sheets supply the series behind Output 4 and Output 6. They use the same `stage_from_defaults` / `from_defaults` / `Model` pattern.
 
 The three-year fiscal-adjustment placement on Realism 4 is a scalar:
 
@@ -135,6 +135,8 @@ pd.DataFrame(
 ).style.hide(axis="index")
 ```
 
+On this snapshot the three-year primary-balance adjustment is about **4.6** percentage points of GDP, labelled **Projected 3-yr adjustment**.
+
 Probability-approach PV of debt-to-GDP is a `SCENARIO` × `TIME_PERIOD` series over the same 2024–2044 grid as Chart Data:
 
 ```{python}
@@ -147,6 +149,8 @@ pd.DataFrame(
     columns=["Scenario", "2024 PV of debt to GDP"],
 ).style.hide(axis="index")
 ```
+
+The 2024 baseline sits near 45 percent of GDP, against a 40 percent threshold on this vintage.
 
 ::: {.callout-note}
 `as_records(compute, result)` needs the **function**, not only the result. The function carries `__key__` and `__domain__`; the tensor carries the values. Passing the wrong function raises a domain mismatch.

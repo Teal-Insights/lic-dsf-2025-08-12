@@ -6,6 +6,8 @@ bread-crumbs: false
 
 An economist does not type seventy fields by hand. You start from the shipped template snapshot and replace the cells you would have edited in yellow on Input 1–8.
 
+Before writing any override, look at the function and at the bundle it accepts.
+
 ```{python}
 import inspect
 
@@ -23,19 +25,25 @@ The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingS
 
 ## Discover fields with `describe()`
 
-You do not need to guess field names, allowed values, or source cells. Every `*Inputs` bundle has a `describe()` class method. It returns a dictionary from field name to an `InputField` with four things on it: the allowed values (`Literal` choices or `Annotated` bounds, or a plain type when the workbook list is checked at construction), the axes and keys of a series, the template default, and the worksheet cells keyed by coordinate. Call it before you write any overrides.
-
-Year-labelled Input 3 series keep `cells` as a template until the snapshot years are attached. `worksheet_cells` does that with the field's own default, so the same lookup works for a scalar, a creditor row, and a year:
+You do not need to guess field names, allowed values, or source cells. Every `*Inputs` bundle has a `describe()` class method. It returns a dictionary from field name to an `InputField` with four things on it: the allowed values (`Literal` choices or `Annotated` bounds, or a plain type when the workbook list is checked at construction), the axes and keys of a series, the template default, and the worksheet cells keyed by coordinate.
 
 ```{python}
 fields = api.ExternalDsaRiskRatingSignalInputs.describe()
+```
+
+Year-labelled Input 3 series stay unresolved on the class until the first projection year is bound — their `default` and `cells` are `None` because the year axis depends on Input 1 `C18`. `stage_from_defaults()` attaches the snapshot vintage (2024). After that, `stage.describe()` has axes, defaults, and source cells for those series:
+
+```{python}
+unresolved = [name for name, field in fields.items() if not field.resolved]
+print(len(unresolved), "year-labelled series wait on the projection vintage")
+
+stage = api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults()
+staged = stage.describe()
 
 
-def worksheet_cells(field):
-    cells = field.cells
-    if hasattr(cells, "bind"):
-        return cells.bind(**{axis.name: field.default for axis in field.axes})
-    return cells
+def catalog(name):
+    field = fields[name]
+    return field if field.resolved else staged[name]
 
 
 names = [
@@ -50,10 +58,12 @@ pd.DataFrame(
     [
         [
             name,
-            fields[name].values,
-            ", ".join(axis.name for axis in fields[name].axes) or "scalar",
-            fields[name].default if not fields[name].is_series else f"{fields[name].size} values",
-            next(iter(worksheet_cells(fields[name]).values())),
+            catalog(name).values,
+            ", ".join(axis.name for axis in catalog(name).axes) or "scalar",
+            catalog(name).default
+            if not catalog(name).is_series
+            else f"{catalog(name).size} values",
+            next(iter(catalog(name).cells.values())),
         ]
         for name in names
     ],
@@ -72,12 +82,11 @@ print("cell:", tailored.cells[()])
 
 `values` is the type annotation of one value. A `Literal[...]` lists the only choices the model accepts; an `Annotated` bound (for example a closed interval) is the numeric range. On this vintage many fields show a plain type (`str`, `float | str`) instead — those closed lists and intervals are still enforced when the bundle is built. Scalar fields have one cell, keyed by the empty coordinate `()`.
 
-For a series, `axes` gives the axis names and their keys. Creditor rows on Input 4 are a fixed list, so `rates.cells[("IMF",)]` is already the yellow cell. Input 3 years follow the projection vintage, so bind the snapshot from the same field's `default` and then index by year:
+For a series, `axes` gives the axis names and their keys. Creditor rows on Input 4 are a fixed list, so `rates.cells[("IMF",)]` is already the yellow cell. Input 3 years follow the projection vintage; after staging, index the bound cells by year:
 
 ```{python}
 rates = fields["input4_interest_rate"]
-gdp = fields["input3_input_3_macro_gross_domestic_product_us_dollars"]
-gdp_cells = gdp.cells.bind(TIME_PERIOD=gdp.default)
+gdp = staged["input3_input_3_macro_gross_domestic_product_us_dollars"]
 pd.DataFrame(
     [
         ["input4_interest_rate", "INSTRUMENT", rates.axes[0].keys[:4], rates.cells[("IMF",)]],
@@ -85,7 +94,7 @@ pd.DataFrame(
             "input3_input_3_macro_gross_domestic_product_us_dollars",
             "TIME_PERIOD",
             gdp.axes[0].keys[:4],
-            gdp_cells[(2024,)],
+            gdp.cells[(2024,)],
         ],
     ],
     columns=["Field", "Axis", "First keys", "Cell for IMF / 2024"],
@@ -98,14 +107,16 @@ An out-of-domain value fails at construction, before any formula runs. A discoun
 
 ```{python}
 try:
-    api.ExternalDsaRiskRatingSignalInputs.from_defaults(discount_rate=5)
+    api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults().from_defaults(
+        discount_rate=5
+    )
 except ValueError as error:
     str(error)
 ```
 
 ```{python}
 try:
-    api.ExternalDsaRiskRatingSignalInputs.from_defaults(
+    api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults().from_defaults(
         input6_tailored_tests_enabled="Maybe"
     )
 except ValueError as error:
@@ -139,18 +150,20 @@ pd.DataFrame(
 | Workbook cell | Field | Allowed values |
 | --- | --- | --- |
 | Input 1 `C7` | `country` | LIC-DSF country names as spelled in the template (`Gambia, The`, `Congo, DR`, …) |
-| Input 1 `C18` | `first_projection_year` | Integer year |
+| Input 1 `C18` | `first_projection_year` | Integer year — pass it to `stage_from_defaults(...)`, not `from_defaults(...)` |
 | Input 1 `C25` | `discount_rate` | Decimal in `[0, 1]` — `0.05` is 5 percent, not `5` |
 | Input 1 `C31` | `input_1_rer_overvaluation` | Percent overvaluation |
 | Input 1 `C33` | `external_domestic_debt_definition` | `Residency-based` or `Currency-based` |
 | Input 6 `C6` | `input6_tailored_tests_enabled` | `On` or `Off` |
 
+`first_projection_year` and `start_working_language` are Stage-1 inputs: they determine the year axis (and translated labels) before the other yellow cells are bound. Change the vintage with `stage_from_defaults(first_projection_year=2025).from_defaults(...)`.
+
 ## Macro and financing series
 
-Input 3–5 are labeled `Series` objects — immutable tensors with named axes, not plain lists. Build them from the described field's `default` so the axes and cell provenance stay attached. Nominal GDP on Input 3 is a single `TIME_PERIOD` axis covering history and the projection:
+Input 3–5 are labeled `Series` objects — immutable tensors with named axes, not plain lists. Build them from the described field's `default` so the axes and cell provenance stay attached. Nominal GDP on Input 3 is a single `TIME_PERIOD` axis covering history and the projection. Read it from the staged catalog, where the year keys are concrete:
 
 ```{python}
-gdp = fields["input3_input_3_macro_gross_domestic_product_us_dollars"].default
+gdp = staged["input3_input_3_macro_gross_domestic_product_us_dollars"].default
 print("axes:", [axis.name for axis in gdp.domain.axes])
 print("years:", gdp.domain.axes[0].keys[0], "…", gdp.domain.axes[0].keys[-1])
 print("2024 GDP:", gdp.sel(TIME_PERIOD=2024))
@@ -158,7 +171,7 @@ print("2024 GDP:", gdp.sel(TIME_PERIOD=2024))
 
 `sel` drops the axes you fix. For a one-axis series that is just the observation. You can also index with the year itself (`gdp[2024]`) or the coordinate tuple (`gdp[(2024,)]`).
 
-Input 4 interest rates are keyed by `INSTRUMENT` — the same creditor rows as the external-financing sheet:
+Input 4 interest rates are keyed by `INSTRUMENT` — the same creditor rows as the external-financing sheet. That axis does not depend on the vintage, so the class-level `describe()` default is already a series:
 
 ```{python}
 rates = fields["input4_interest_rate"].default
@@ -174,7 +187,7 @@ pd.DataFrame(
 Exports of goods and services (Input 3) use the same year axis as GDP:
 
 ```{python}
-exports = fields["input3_input_3_macro_exports_of_goods_and_services"].default
+exports = staged["input3_input_3_macro_exports_of_goods_and_services"].default
 exports.sel(TIME_PERIOD=2024)
 ```
 
@@ -186,7 +199,9 @@ Pass keyword overrides into `from_defaults`. The call below is the Excel action 
 
 ```{python}
 api.compute_external_dsa_risk_rating_signal(
-    api.ExternalDsaRiskRatingSignalInputs.from_defaults(discount_rate=0.04)
+    api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults().from_defaults(
+        discount_rate=0.04
+    )
 )
 ```
 
@@ -195,7 +210,7 @@ The mechanical external rating stays **High**. A one-point cut in the discount r
 To edit a time series, rebuild it from the described field's `default` with `with_records` (or `with_values` when you already have a complete list in axis order). Both keep the schema and cell provenance. The example raises 2024 nominal GDP and leaves every other year untouched:
 
 ```{python}
-gdp = fields["input3_input_3_macro_gross_domestic_product_us_dollars"].default
+gdp = staged["input3_input_3_macro_gross_domestic_product_us_dollars"].default
 gdp_revised = gdp.with_records(
     (coord, 50_000.0 if coord == (2024,) else value)
     for coord, value in gdp.items()
@@ -246,5 +261,5 @@ Two-axis series (Input 4 disbursements are `INSTRUMENT` × `TIME_PERIOD`; custom
 | Customized scenario – public | `customized_public_include_scenario`, `customized_public_delta`, overflow and initial-stock scalars |
 
 ::: {.callout-tip}
-Keep one `from_defaults(...)` call in your notebook. Change one keyword, re-run the rating functions, and you have a one-assumption sensitivity — the same discipline as shocking a single yellow cell and pressing F9.
+Keep one `stage_from_defaults().from_defaults(...)` call in your notebook. Change one keyword, re-run the rating functions, and you have a one-assumption sensitivity — the same discipline as shocking a single yellow cell and pressing F9.
 :::
