@@ -163,17 +163,17 @@ def compute_realism1_external_debt_flow_components(inputs: Realism1ExternalDebtF
     return model.Model(inputs).realism1_external_debt_flow_components
 
 
-@publish(data.REALISM1_EXTERNAL_DEBT_CREATING_FLOWS.schema, constants=_CONSTANTS_1, cells=data.REALISM1_EXTERNAL_DEBT_CREATING_FLOWS.cells)
+@publish(data.REALISM1_EXTERNAL_DEBT_CREATING_FLOWS.schema, constants=_CONSTANTS_1, dynamic_axes=('INDICATOR', 'VARIANT'), cells=data.REALISM1_EXTERNAL_DEBT_CREATING_FLOWS.cells)
 def compute_realism1_external_debt_creating_flows(inputs: Realism1ExternalDebtCreatingFlowsInputs) -> data.Realism1ExternalDebtCreatingFlows:
-    """Compute the Realism 1 external debt-creating-flow decomposition for 5-year historical and projected horizons.
+    """Compute the Realism 1 external PPG debt-creating-flow decomposition over the 5-year historical and projected horizon.
 
-    Derive the decomposition of external PPG debt-creating flows over the 5-year historical window and the corresponding projection path, conformed to the workbook's named coordinate axes.
+    Produces the Realism 1 external debt-creating-flows series from the supplied typed input bundle using the authored coordinate identities.
 
     Args:
-        inputs: Keyword-only dataclass of typed data series over catalog coordinates supplying the Realism 1 external debt-creating-flow inputs (historical and projected macro-debt and external financing quantities); scalars remain scalars.
+        inputs: Typed `Realism1ExternalDebtCreatingFlowsInputs` bundle supplying the named-axis input series and scalar settings for the decomposition, including the working-language selections that determine the `INDICATOR` and `VARIANT` coordinate keys.
 
     Returns:
-        A data.Realism1ExternalDebtCreatingFlows series holding the external PPG debt-creating-flow decomposition across the 5-year historical and projected year grid.
+        A `data.Realism1ExternalDebtCreatingFlows` typed series giving the external PPG debt-creating-flow decomposition across the historical and projected years.
     """
     if not isinstance(inputs, Realism1ExternalDebtCreatingFlowsInputs):
         raise TypeError(
@@ -201,17 +201,17 @@ def compute_realism1_external_forecast_error_component_labels(inputs: Realism1Ex
     return model.Model(inputs).realism1_external_forecast_error_component_labels
 
 
-@publish(data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENTS.schema, constants=_CONSTANTS_2, cells=data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENTS.cells)
+@publish(data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENTS.schema, constants=_CONSTANTS_2, dynamic_axes=('INDICATOR',), cells=data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENTS.cells)
 def compute_realism1_external_forecast_error_components(inputs: Realism1ExternalForecastErrorComponentsInputs) -> data.Realism1ExternalForecastErrorComponents:
-    """Compute the Realism 1 external forecast-error component series.
+    """Compute the external forecast-error component decomposition for Realism 1.
 
-    Derives the external forecast-error decomposition, expressed as stacked-bar values by debt-creating-flow component, from authored coordinate identities.
+    Derive the stacked-bar forecast-error values by debt-creating-flow component from the Realism 1 inputs.
 
     Args:
-        inputs: Keyword-only input bundle of typed data.* series and scalars holding the Realism 1 external forecast-error assumptions and source coordinates.
+        inputs: Typed input bundle supplying the Realism 1 external forecast-error component settings and source series.
 
     Returns:
-        A data.Realism1ExternalForecastErrorComponents series: the external forecast-error stacked-bar values indexed by debt-creating-flow component.
+        A typed `data.Realism1ExternalForecastErrorComponents` series containing external forecast-error stacked-bar values by debt-creating-flow component.
     """
     if not isinstance(inputs, Realism1ExternalForecastErrorComponentsInputs):
         raise TypeError(
@@ -260,15 +260,15 @@ def compute_realism1_external_forecast_error_distribution(inputs: Realism1Extern
 
 @publish(data.REALISM1_EXTERNAL_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM1_EXTERNAL_VINTAGE_YEARS.cells)
 def compute_realism1_external_vintage_years(inputs: Realism1ExternalVintageYearsInputs) -> data.Realism1ExternalVintageYears:
-    """Compute the Realism 1 external vintage debt-path year series.
+    """Compute the external vintage debt-path year series for the Realism 1 forecast-error chart block.
 
-    Derives the external vintage year coordinates for the Realism 1 forecast-error chart block from the authored macro current-account series.
+    Resolve the authored coordinate identities to expose the Realism 1 external vintage years used in the forecast-error chart data.
 
     Args:
-        inputs: Input bundle of typed data.* series supplying the macro current-account projections that determine the `TIME_PERIOD` keys of the vintage year axis.
+        inputs: Typed input dataclass carrying the coordinate and value series required to compute the Realism 1 external vintage years.
 
     Returns:
-        A `data.Realism1ExternalVintageYears` series giving the year axis copied into the Realism 1 external vintage debt-path chart block.
+        Typed data series of external vintage years, with the year axis copied into the external vintage debt-path chart block.
     """
     if not isinstance(inputs, Realism1ExternalVintageYearsInputs):
         raise TypeError(
@@ -277,17 +277,17 @@ def compute_realism1_external_vintage_years(inputs: Realism1ExternalVintageYears
     return model.Model(inputs).realism1_external_vintage_years
 
 
-@publish(data.REALISM1_EXTERNAL_VINTAGE_DEBT_PATHS.schema, constants=_CONSTANTS_2, cells=data.REALISM1_EXTERNAL_VINTAGE_DEBT_PATHS.cells)
+@publish(data.REALISM1_EXTERNAL_VINTAGE_DEBT_PATHS.schema, constants=_CONSTANTS_2, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.REALISM1_EXTERNAL_VINTAGE_DEBT_PATHS.cells)
 def compute_realism1_external_vintage_debt_paths(inputs: Realism1ExternalVintageDebtPathsInputs) -> data.Realism1ExternalVintageDebtPaths:
-    """Compute Realism 1 external vintage debt paths from authored coordinate identities.
+    """Compute Realism 1 external-vintage debt paths from the supplied input bundle.
 
-    Derive the current, previous, and five-year-ago DSA vintage paths of PPG external debt for the forecast-error realism chart.
+    Derive current, previous, and five-year-ago DSA paths of PPG external debt along the authored scenario and time-period coordinates.
 
     Args:
-        inputs: Dataclass of realism-1 external vintage inputs supplying the macro and external-debt series over catalog coordinates, with TIME_PERIOD keys aligned to the current-account macro series.
+        inputs: Keyword-only input bundle supplying the scenario and time-period coordinates and the underlying series needed for the Realism 1 external-vintage debt-path calculation.
 
     Returns:
-        A named-axis data series of PPG external debt vintage paths — current, previous, and five-year-ago DSA projections — indexed over catalog coordinates.
+        Typed `data.Realism1ExternalVintageDebtPaths` dataclass of series containing the current, previous, and five-year-ago DSA paths of PPG external debt.
     """
     if not isinstance(inputs, Realism1ExternalVintageDebtPathsInputs):
         raise TypeError(
@@ -315,17 +315,17 @@ def compute_realism1_public_debt_flow_components(inputs: Realism1PublicDebtFlowC
     return model.Model(inputs).realism1_public_debt_flow_components
 
 
-@publish(data.REALISM1_PUBLIC_DEBT_CREATING_FLOWS.schema, constants=_CONSTANTS_7, cells=data.REALISM1_PUBLIC_DEBT_CREATING_FLOWS.cells)
+@publish(data.REALISM1_PUBLIC_DEBT_CREATING_FLOWS.schema, constants=_CONSTANTS_7, dynamic_axes=('INDICATOR', 'VARIANT'), cells=data.REALISM1_PUBLIC_DEBT_CREATING_FLOWS.cells)
 def compute_realism1_public_debt_creating_flows(inputs: Realism1PublicDebtCreatingFlowsInputs) -> data.Realism1PublicDebtCreatingFlows:
-    """Compute the Realism 1 public debt-creating-flow decomposition for the LIC-DSF template.
+    """Compute the Realism 1 public debt-creating flows decomposition.
 
-    Evaluates the authored coordinate identities that split public debt-creating flows over the 5-year historical window and the projection horizon for the Realism 1 forecast-error tool.
+    Builds the five-year historical-versus-projected public debt-creating-flow decomposition from the authored coordinate identities.
 
     Args:
-        inputs: Keyword-only typed-input bundle of `data.*` series over catalog coordinates (macro, debt, and financing inputs for the country/vintage) supplying every leaf the public debt-creating-flow identities consume; passed as a single `Realism1PublicDebtCreatingFlowsInputs` instance rather than per-cell arguments.
+        inputs: Input container of typed data.* series and scalars supplying the Realism 1 public debt-creating flows calculation, with indicator and variant coordinates resolved from the starting working language.
 
     Returns:
-        A `data.Realism1PublicDebtCreatingFlows` series holding the public debt-creating-flow decomposition across catalog coordinates, contrasting the 5-year historical values against the projected path.
+        Typed data.Realism1PublicDebtCreatingFlows series containing the five-year historical-versus-projected public debt-creating-flow decomposition across the indicator and variant coordinates.
     """
     if not isinstance(inputs, Realism1PublicDebtCreatingFlowsInputs):
         raise TypeError(
@@ -353,17 +353,17 @@ def compute_realism1_public_forecast_error_component_labels(inputs: Realism1Publ
     return model.Model(inputs).realism1_public_forecast_error_component_labels
 
 
-@publish(data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENTS.schema, constants=_CONSTANTS_8, cells=data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENTS.cells)
+@publish(data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENTS.schema, constants=_CONSTANTS_8, dynamic_axes=('INDICATOR',), cells=data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENTS.cells)
 def compute_realism1_public_forecast_error_components(inputs: Realism1PublicForecastErrorComponentsInputs) -> data.Realism1PublicForecastErrorComponents:
-    """Compute public forecast-error components for the Realism 1 stacked-bar chart.
+    """Compute public forecast-error stacked-bar components for Realism 1.
 
-    Derive the stacked-bar forecast-error values by debt-creating-flow component from authored coordinate identities.
+    Derive the public forecast-error decomposition by debt-creating-flow component from authored coordinate identities.
 
     Args:
-        inputs: Inputs dataclass carrying the Realism 1 coordinate series and scalars needed to resolve the public forecast-error decomposition.
+        inputs: Typed input bundle of named-axis series over catalog coordinates supplying the Realism 1 public forecast-error component inputs.
 
     Returns:
-        A data.Realism1PublicForecastErrorComponents series of public forecast-error stacked-bar values indexed by debt-creating-flow component.
+        Typed public forecast-error stacked-bar series values by debt-creating-flow component.
     """
     if not isinstance(inputs, Realism1PublicForecastErrorComponentsInputs):
         raise TypeError(
@@ -431,15 +431,15 @@ def compute_realism1_public_forecast_error_distribution(inputs: Realism1PublicFo
 
 @publish(data.REALISM1_PUBLIC_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM1_PUBLIC_VINTAGE_YEARS.cells)
 def compute_realism1_public_vintage_years(inputs: Realism1PublicVintageYearsInputs) -> data.Realism1PublicVintageYears:
-    """Compute the Realism 1 public-vintage year axis for the LIC-DSF chart series.
+    """Compute the public-vintage debt-path year axis for the Realism 1 forecast-error tool.
 
-    Derives the year index used by the public vintage debt-path chart block, taking its periods from the authored current-account macro coordinates.
+    Maps the Realism 1 public vintage inputs onto the year coordinates used by the public vintage debt-path chart block (feeding Output 4-1).
 
     Args:
-        inputs: Inputs dataclass `Realism1PublicVintageYearsInputs` supplying the current-account macro coordinates (`input3_input_3_macro_current_account`) whose `TIME_PERIOD` keys determine the vintage year axis.
+        inputs: Keyword-only bundle of Realism 1 public vintage coordinate inputs supplying the year-axis cells for the public vintage debt-path block.
 
     Returns:
-        A `data.Realism1PublicVintageYears` series holding the `TIME_PERIOD` year axis copied into the public vintage debt-path chart block.
+        Typed data.Realism1PublicVintageYears series holding the year axis copied into the public vintage debt-path chart block.
     """
     if not isinstance(inputs, Realism1PublicVintageYearsInputs):
         raise TypeError(
@@ -448,17 +448,17 @@ def compute_realism1_public_vintage_years(inputs: Realism1PublicVintageYearsInpu
     return model.Model(inputs).realism1_public_vintage_years
 
 
-@publish(data.REALISM1_PUBLIC_VINTAGE_DEBT_PATHS.schema, constants=_CONSTANTS_8, cells=data.REALISM1_PUBLIC_VINTAGE_DEBT_PATHS.cells)
+@publish(data.REALISM1_PUBLIC_VINTAGE_DEBT_PATHS.schema, constants=_CONSTANTS_8, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.REALISM1_PUBLIC_VINTAGE_DEBT_PATHS.cells)
 def compute_realism1_public_vintage_debt_paths(inputs: Realism1PublicVintageDebtPathsInputs) -> data.Realism1PublicVintageDebtPaths:
-    """Compute Realism 1 public-debt vintage DSA paths.
+    """Compute current, previous, and five-year-ago DSA public debt paths from realism vintage inputs.
 
-    Derive current, previous, and five-year-ago total public debt paths for the Realism 1 forecast-error chart.
+    Builds the Realism 1 public-vintage total public debt paths used to compare DSA vintages.
 
     Args:
-        inputs: Typed input dataclass carrying the Realism 1 public-vintage debt-path parameters and coordinate series.
+        inputs: Typed input bundle of named-axis series and scalars supplying realism vintage data, with SCENARIO coordinates determined by start_working_language and country and TIME_PERIOD coordinates by current_year.
 
     Returns:
-        Typed `data.Realism1PublicVintageDebtPaths` series bundle containing the current, previous, and five-year-ago DSA paths of total public debt.
+        Typed data.Realism1PublicVintageDebtPaths output containing the current, previous, and five-year-ago DSA paths of total public debt.
     """
     if not isinstance(inputs, Realism1PublicVintageDebtPathsInputs):
         raise TypeError(
@@ -507,15 +507,15 @@ def compute_realism2_underlying_growth_multiplier_labels(inputs: Realism2Underly
 
 @publish(data.REALISM2_FISCAL_ADJUSTMENT_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM2_FISCAL_ADJUSTMENT_YEARS.cells)
 def compute_realism2_fiscal_adjustment_years(inputs: Realism2FiscalAdjustmentYearsInputs) -> data.Realism2FiscalAdjustmentYears:
-    """Compute the fiscal-adjustment-on-growth years panel for Realism 2.
+    """Compute the fiscal-adjustment-on-growth year axis for the Realism 2 panel.
 
-    Derives the fiscal-adjustment year series used by the Realism 2 fiscal-multiplier chart.
+    Derives the year coordinates used to align the Realism 2 fiscal-adjustment-on-growth series with its reporting grid.
 
     Args:
-        inputs: Dataclass of typed input series that supply the macro and fiscal-adjustment coordinates needed to identify the `TIME_PERIOD` axis and values.
+        inputs: Input dataclass containing the Realism 2 fiscal-adjustment-on-growth source series and scalars required to construct the year axis.
 
     Returns:
-        A typed series over the `TIME_PERIOD` year axis containing the fiscal-adjustment years.
+        A typed data.Realism2FiscalAdjustmentYears series containing the year axis for the fiscal-adjustment-on-growth panel.
     """
     if not isinstance(inputs, Realism2FiscalAdjustmentYearsInputs):
         raise TypeError(
@@ -526,15 +526,15 @@ def compute_realism2_fiscal_adjustment_years(inputs: Realism2FiscalAdjustmentYea
 
 @publish(data.REALISM2_UNDERLYING_GROWTH_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM2_UNDERLYING_GROWTH_YEARS.cells)
 def compute_realism2_underlying_growth_years(inputs: Realism2UnderlyingGrowthYearsInputs) -> data.Realism2UnderlyingGrowthYears:
-    """Compute Realism 2 underlying growth years from authored coordinate identities.
+    """Compute the Realism 2 underlying-growth panel over the DSA projection year grid.
 
-    Derives the underlying-growth panel while preserving the year axis sourced from the macro current-account input.
+    Evaluates the Realism 2 underlying-growth identities from the supplied input bundle to produce the year-indexed underlying-growth series.
 
     Args:
-        inputs: Typed keyword-only dataclass of input series and scalars; its macro current-account series determines the TIME_PERIOD keys for the output.
+        inputs: Bundle of typed data series supplying the Realism 2 underlying-growth inputs, indexed over catalog coordinates; the year axis is carried through into the underlying-growth panel.
 
     Returns:
-        A data.Realism2UnderlyingGrowthYears series over TIME_PERIOD containing the underlying-growth panel with the year axis copied into it.
+        Typed data series of underlying-growth values over the year axis copied into the underlying-growth panel.
     """
     if not isinstance(inputs, Realism2UnderlyingGrowthYearsInputs):
         raise TypeError(
@@ -543,17 +543,17 @@ def compute_realism2_underlying_growth_years(inputs: Realism2UnderlyingGrowthYea
     return model.Model(inputs).realism2_underlying_growth_years
 
 
-@publish(data.REALISM2_BASELINE_GROWTH.schema, constants=_CONSTANTS_5, cells=data.REALISM2_BASELINE_GROWTH.cells)
+@publish(data.REALISM2_BASELINE_GROWTH.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_BASELINE_GROWTH.cells)
 def compute_realism2_baseline_growth(inputs: Realism2BaselineGrowthInputs) -> data.Realism2BaselineGrowth:
-    """Compute the baseline real GDP growth path for the Realism 2 fiscal-multiplier chart.
+    """Compute the Realism 2 fiscal-multiplier chart's baseline real GDP growth path.
 
-    Derives the baseline growth series over the catalog `TIME_PERIOD` axis from the supplied Realism 2 inputs, feeding the fiscal-multiplier chart.
+    Produce the baseline real GDP growth series shown on the fiscal-multiplier chart (Realism 2) by evaluating the authored coordinate identities over the projection horizon.
 
     Args:
-        inputs: Typed `Realism2BaselineGrowthInputs` bundle of named-axis `data.*` series and scalars supplying the macro and coordinate inputs; time keys are inferred from the Input 3 macro current-account series.
+        inputs: Keyword-only bundle of authored input series and scalars supplying the assumptions needed for the baseline growth calculation, including the first projection year that determines the TIME_PERIOD coordinates.
 
     Returns:
-        A `data.Realism2BaselineGrowth` series giving baseline real GDP growth along the catalog `TIME_PERIOD` coordinate.
+        A data.Realism2BaselineGrowth typed series giving the baseline real GDP growth path keyed along TIME_PERIOD, spanning the projection years anchored at first_projection_year.
     """
     if not isinstance(inputs, Realism2BaselineGrowthInputs):
         raise TypeError(
@@ -562,17 +562,17 @@ def compute_realism2_baseline_growth(inputs: Realism2BaselineGrowthInputs) -> da
     return model.Model(inputs).realism2_baseline_growth
 
 
-@publish(data.REALISM2_GROWTH_T_MINUS_1.schema, constants=_CONSTANTS_5, cells=data.REALISM2_GROWTH_T_MINUS_1.cells)
+@publish(data.REALISM2_GROWTH_T_MINUS_1.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_GROWTH_T_MINUS_1.cells)
 def compute_realism2_growth_t_minus_1(inputs: Realism2GrowthTMinus1Inputs) -> data.Realism2GrowthTMinus1:
-    """Compute the pre-projection growth series carried into the Realism 2 underlying-growth panel.
+    """Compute the Realism 2 pre-projection growth series (t-1) from the supplied inputs.
 
-    Derive `realism2_growth_t_minus_1` from authored coordinate identities so the baseline historical growth path is available to the fiscal-multiplier realism check.
+    Produces the lagged pre-projection growth values carried into the underlying-growth panel for the Realism 2 fiscal-multiplier tool.
 
     Args:
-        inputs: Dataclass of keyword-only `data.*` series and scalar parameters supplying the Realism 2 inputs; `TIME_PERIOD` keys are determined by `input3_input_3_macro_current_account`.
+        inputs: Dataclass of keyword-only input fields (data.* series over catalog coordinates and scalars) supplying the growth history and projection metadata; the TIME_PERIOD axis is derived from first_projection_year.
 
     Returns:
-        `data.Realism2GrowthTMinus1` series of growth values indexed along `TIME_PERIOD`, giving the period t-1 growth carried into the underlying-growth panel.
+        A data.Realism2GrowthTMinus1 series of pre-projection growth values along TIME_PERIOD, keyed by first_projection_year.
     """
     if not isinstance(inputs, Realism2GrowthTMinus1Inputs):
         raise TypeError(
@@ -581,17 +581,17 @@ def compute_realism2_growth_t_minus_1(inputs: Realism2GrowthTMinus1Inputs) -> da
     return model.Model(inputs).realism2_growth_t_minus_1
 
 
-@publish(data.REALISM2_FISCAL_ADJUSTMENT_GROWTH_IMPACT.schema, constants=_CONSTANTS_13, cells=data.REALISM2_FISCAL_ADJUSTMENT_GROWTH_IMPACT.cells)
+@publish(data.REALISM2_FISCAL_ADJUSTMENT_GROWTH_IMPACT.schema, constants=_CONSTANTS_13, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_FISCAL_ADJUSTMENT_GROWTH_IMPACT.cells)
 def compute_realism2_fiscal_adjustment_growth_impact(inputs: Realism2FiscalAdjustmentGrowthImpactInputs) -> data.Realism2FiscalAdjustmentGrowthImpact:
     """Compute the growth impact of the planned fiscal adjustment under alternative multipliers.
 
-    Evaluate how GDP growth responds to the planned fiscal-adjustment path across alternative multiplier assumptions, yielding chart-ready series for the Realism 2 fiscal-multiplier output.
+    Derives the projected growth impact of the planned fiscal adjustment from the supplied Realism 2 inputs and multiplier assumptions.
 
     Args:
-        inputs: Keyword-only typed input bundle for the fiscal-adjustment growth impact computation, carrying the alternative-multiplier and adjustment assumptions as named-axis data series over catalog coordinates (not bare Python lists).
+        inputs: Typed input series and scalars for the Realism 2 fiscal-adjustment growth-impact calculation.
 
     Returns:
-        A `data.Realism2FiscalAdjustmentGrowthImpact` typed series holding the alternative-multiplier growth-impact values aligned to the catalog time axis.
+        A typed data.Realism2FiscalAdjustmentGrowthImpact series of growth impacts indexed by the projection TIME_PERIOD coordinate.
     """
     if not isinstance(inputs, Realism2FiscalAdjustmentGrowthImpactInputs):
         raise TypeError(
@@ -600,17 +600,17 @@ def compute_realism2_fiscal_adjustment_growth_impact(inputs: Realism2FiscalAdjus
     return model.Model(inputs).realism2_fiscal_adjustment_growth_impact
 
 
-@publish(data.REALISM2_UNDERLYING_GROWTH.schema, constants=_CONSTANTS_13, cells=data.REALISM2_UNDERLYING_GROWTH.cells)
+@publish(data.REALISM2_UNDERLYING_GROWTH.schema, constants=_CONSTANTS_13, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_UNDERLYING_GROWTH.cells)
 def compute_realism2_underlying_growth(inputs: Realism2UnderlyingGrowthInputs) -> data.Realism2UnderlyingGrowth:
-    """Compute realism 2 underlying growth paths under alternative fiscal-multiplier assumptions.
+    """Compute Realism 2 underlying growth paths under alternative fiscal-multiplier assumptions.
 
-    Derive the Realism 2 chart series for downstream DSA output and figure extraction.
+    Derive the underlying growth paths required by the Realism 2 fiscal-multiplier tool.
 
     Args:
-        inputs: Input dataclass bundling the fiscal-multiplier scenario assumptions and catalog-aligned source series required to derive the Realism 2 underlying growth paths.
+        inputs: Typed input bundle supplying the fiscal-multiplier assumptions and coordinate definitions used to compute the underlying growth paths.
 
     Returns:
-        A data.Realism2UnderlyingGrowth series of underlying growth paths under alternative fiscal-multiplier assumptions, indexed over catalog coordinates including TIME_PERIOD.
+        A data.Realism2UnderlyingGrowth series containing the underlying growth paths under alternative fiscal-multiplier assumptions, with TIME_PERIOD keys determined by first_projection_year.
     """
     if not isinstance(inputs, Realism2UnderlyingGrowthInputs):
         raise TypeError(
@@ -621,15 +621,15 @@ def compute_realism2_underlying_growth(inputs: Realism2UnderlyingGrowthInputs) -
 
 @publish(data.REALISM3_INVESTMENT_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM3_INVESTMENT_YEARS.cells)
 def compute_realism3_investment_years(inputs: Realism3InvestmentYearsInputs) -> data.Realism3InvestmentYears:
-    """Compute the Realism 3 investment-years series over the chart's year axis.
+    """Compute the Realism 3 investment-year axis.
 
-    Produce the year-indexed investment-vintage series used by the Realism 3 public/private investment comparison chart.
+    Produces the year series used by the public/private investment vintage-comparison chart from the supplied Realism 3 inputs.
 
     Args:
-        inputs: Typed input bundle supplying the authored coordinate identities and macro current-account series whose `TIME_PERIOD` keys define the output year grid.
+        inputs: Typed Realism3InvestmentYearsInputs bundle containing the authored coordinate inputs for the Realism 3 investment-year computation.
 
     Returns:
-        `data.Realism3InvestmentYears` series indexed by `TIME_PERIOD`, representing the public/private investment vintage-comparison years.
+        A data.Realism3InvestmentYears series representing the year axis for the public/private investment vintage-comparison chart.
     """
     if not isinstance(inputs, Realism3InvestmentYearsInputs):
         raise TypeError(
@@ -657,17 +657,17 @@ def compute_realism3_investment_path_labels(inputs: Realism3InvestmentPathLabels
     return model.Model(inputs).realism3_investment_path_labels
 
 
-@publish(data.REALISM3_PUBLIC_PRIVATE_INVESTMENT_PATHS.schema, constants=_CONSTANTS_15, cells=data.REALISM3_PUBLIC_PRIVATE_INVESTMENT_PATHS.cells)
+@publish(data.REALISM3_PUBLIC_PRIVATE_INVESTMENT_PATHS.schema, constants=_CONSTANTS_15, dynamic_axes=('INDICATOR', 'TIME_PERIOD'), cells=data.REALISM3_PUBLIC_PRIVATE_INVESTMENT_PATHS.cells)
 def compute_realism3_public_private_investment_paths(inputs: Realism3PublicPrivateInvestmentPathsInputs) -> data.Realism3PublicPrivateInvestmentPaths:
-    """Compute public and private investment paths as a share of GDP for the Realism 3 tool.
+    """Compute Realism 3 public and private investment paths for the current and previous DSA vintages.
 
-    Derive current- and previous-vintage public and private investment (% of GDP) series used by the Realism 3 invest-growth charts.
+    Derive investment-to-GDP paths used by the Realism 3 Invest-Growth tool across the projection horizon.
 
     Args:
-        inputs: Dataclass of typed `data.*` series over catalog coordinates supplying the macro and investment inputs from which the Realism 3 public and private investment paths are derived; its `TIME_PERIOD` keys follow the Input 3 current-account macro series.
+        inputs: Typed input bundle supplying the source series and coordinate identities needed to compute the Realism 3 public and private investment paths.
 
     Returns:
-        `data.Realism3PublicPrivateInvestmentPaths` dataclass of typed series giving public and private investment (% of GDP) for the current and previous DSA vintages over the catalog time axis.
+        A data.Realism3PublicPrivateInvestmentPaths dataclass of series containing public and private investment (% of GDP) paths for the current and previous DSA vintages.
     """
     if not isinstance(inputs, Realism3PublicPrivateInvestmentPathsInputs):
         raise TypeError(
@@ -866,17 +866,17 @@ def compute_realism4_fiscal_adjustment_cumulative_share(inputs: Realism4FiscalAd
     return model.Model(inputs).realism4_fiscal_adjustment_cumulative_share
 
 
-@publish(data.PROBABILITY_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_22, cells=data.PROBABILITY_PV_DEBT_TO_GDP.cells)
+@publish(data.PROBABILITY_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_22, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_PV_DEBT_TO_GDP.cells)
 def compute_probability_pv_debt_to_gdp(inputs: ProbabilityPvDebtToGdpInputs) -> data.ProbabilityPvDebtToGdp:
-    """Compute the PV of PPG external debt to GDP probability-approach series.
+    """Compute the PV of PPG external debt-to-GDP probability series from authored coordinate identities.
 
-    Derives the PV of PPG external debt-to-GDP indicator path — baseline, historical, MX shock, threshold, and probability bands — from the authored coordinate identities.
+    Derives the PV of PPG external debt-to-GDP indicator path and associated bands over the scenario and projection-year axes.
 
     Args:
-        inputs: Typed input bundle for the probability PV debt-to-GDP calculation, supplying the macro-debt, external-debt, and scenario assumptions over the catalog's `TIME_PERIOD` coordinates, whose key set follows `input3_old_debt_service`.
+        inputs: Typed input dataclass bundling the probability-approach input series over catalog coordinates, with scenario keys determined by start_working_language and time-period keys determined by first_projection_year.
 
     Returns:
-        A `data.ProbabilityPvDebtToGdp` series over the catalog coordinates giving the PV of PPG external debt-to-GDP path with its baseline, historical, MX shock, threshold, and band values.
+        Typed data.ProbabilityPvDebtToGdp series containing the baseline, historical average, MX shock, threshold, and bands for the PV of PPG external debt-to-GDP, indexed along the scenario and time-period axes.
     """
     if not isinstance(inputs, ProbabilityPvDebtToGdpInputs):
         raise TypeError(
@@ -885,17 +885,17 @@ def compute_probability_pv_debt_to_gdp(inputs: ProbabilityPvDebtToGdpInputs) -> 
     return model.Model(inputs).probability_pv_debt_to_gdp
 
 
-@publish(data.PROBABILITY_PV_DEBT_TO_EXPORTS.schema, constants=_CONSTANTS_23, cells=data.PROBABILITY_PV_DEBT_TO_EXPORTS.cells)
+@publish(data.PROBABILITY_PV_DEBT_TO_EXPORTS.schema, constants=_CONSTANTS_23, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_PV_DEBT_TO_EXPORTS.cells)
 def compute_probability_pv_debt_to_exports(inputs: ProbabilityPvDebtToExportsInputs) -> data.ProbabilityPvDebtToExports:
-    """Compute the probability-approach PV of PPG external debt-to-exports series.
+    """Compute the probability-approach path for the PV of PPG external debt to exports.
 
-    Derive baseline, historical, MX shock, threshold, and band paths over the catalog time coordinate from the supplied inputs.
+    Derives the baseline, historical, MX shock, threshold, and band series used to assess external debt distress probability over the projection horizon.
 
     Args:
-        inputs: Typed keyword-only input bundle carrying the macro, external-debt, probability, and scenario assumptions required for the PV debt-to-exports probability calculation.
+        inputs: Input dataclass supplying the macro, external-debt, and probability-approach parameters; scenario keys follow start_working_language and time-period keys follow first_projection_year.
 
     Returns:
-        A typed data.ProbabilityPvDebtToExports series containing the baseline, historical, MX shock, threshold, and band paths for PV of PPG external debt to exports over TIME_PERIOD.
+        Typed data.ProbabilityPvDebtToExports series holding the baseline, historical, MX shock, threshold, and band paths for PV of PPG external debt to exports along the scenario and time-period coordinates.
     """
     if not isinstance(inputs, ProbabilityPvDebtToExportsInputs):
         raise TypeError(
@@ -904,17 +904,17 @@ def compute_probability_pv_debt_to_exports(inputs: ProbabilityPvDebtToExportsInp
     return model.Model(inputs).probability_pv_debt_to_exports
 
 
-@publish(data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS.schema, constants=_CONSTANTS_24, cells=data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS.cells)
+@publish(data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS.schema, constants=_CONSTANTS_24, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS.cells)
 def compute_probability_debt_service_to_exports(inputs: ProbabilityDebtServiceToExportsInputs) -> data.ProbabilityDebtServiceToExports:
-    """Compute the probability-approach debt service-to-exports indicator series from the supplied LIC-DSF input bundle.
+    """Compute the probability-approach PPG external debt service-to-exports indicator series from its typed input bundle.
 
-    Evaluate authored coordinate identities to produce the baseline, historical, MX-shock, threshold, and band paths aligned to the TIME_PERIOD coordinate.
+    Derive baseline, historical, MX shock, threshold, and band paths for PPG external debt service to exports along the scenario and time-period coordinates implied by the inputs.
 
     Args:
-        inputs: Keyword-only typed input bundle containing the LIC-DSF macro, financing, stress, and probability-approach data-series inputs required for the calculation, including the old debt service series that defines the TIME_PERIOD coordinate.
+        inputs: Typed input bundle for the probability debt-service-to-exports calculation; it resolves the SCENARIO axis from the working language and the TIME_PERIOD axis from the first projection year, and supplies the macro and debt inputs that drive the indicator.
 
     Returns:
-        A typed data series for probability debt service to exports over TIME_PERIOD, containing baseline, historical, MX-shock, threshold, and band outputs.
+        A data.ProbabilityDebtServiceToExports series holding the baseline, historical, MX shock, threshold, and band values of PPG external debt service to exports over the resolved SCENARIO and TIME_PERIOD coordinates.
     """
     if not isinstance(inputs, ProbabilityDebtServiceToExportsInputs):
         raise TypeError(
@@ -923,17 +923,17 @@ def compute_probability_debt_service_to_exports(inputs: ProbabilityDebtServiceTo
     return model.Model(inputs).probability_debt_service_to_exports
 
 
-@publish(data.PROBABILITY_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_25, cells=data.PROBABILITY_DEBT_SERVICE_TO_REVENUE.cells)
+@publish(data.PROBABILITY_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_25, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_DEBT_SERVICE_TO_REVENUE.cells)
 def compute_probability_debt_service_to_revenue(inputs: ProbabilityDebtServiceToRevenueInputs) -> data.ProbabilityDebtServiceToRevenue:
-    """Compute the probability-approach PPG external debt service-to-revenue series.
+    """Computes the probability-approach debt service-to-revenue indicator path from authored coordinate identities.
 
-    Derives the debt service-to-revenue indicator path and its probability framing (baseline, historical, MX shock, threshold, and bands) from the supplied inputs, with `TIME_PERIOD` keys determined by `input3_old_debt_service`.
+    Derives the baseline, historical, MX shock, threshold, and band series used for the debt service-to-revenue probability chart, with scenario keys set by the start working language and time periods by the first projection year.
 
     Args:
-        inputs: Keyword-only typed input bundle (`ProbabilityDebtServiceToRevenueInputs`) supplying the debt service and revenue components, including `input3_old_debt_service`, that establish the `TIME_PERIOD` coordinate grid and drive the indicator computation.
+        inputs: Probability-debt-service-to-revenue input bundle providing the country, macro, and financing assumptions needed to evaluate the indicator.
 
     Returns:
-        A `data.ProbabilityDebtServiceToRevenue` series over `TIME_PERIOD` containing the baseline debt service-to-revenue path together with its historical average, MX shock, threshold, and probability bands.
+        A data.ProbabilityDebtServiceToRevenue series holding the PPG external debt service-to-revenue baseline, historical average, MX shock, threshold, and probability bands over the scenario and time-period coordinates.
     """
     if not isinstance(inputs, ProbabilityDebtServiceToRevenueInputs):
         raise TypeError(
@@ -942,17 +942,17 @@ def compute_probability_debt_service_to_revenue(inputs: ProbabilityDebtServiceTo
     return model.Model(inputs).probability_debt_service_to_revenue
 
 
-@publish(data.PROBABILITY_PV_DEBT_TO_GDP_DISTRESS.schema, constants=_CONSTANTS_26, cells=data.PROBABILITY_PV_DEBT_TO_GDP_DISTRESS.cells)
+@publish(data.PROBABILITY_PV_DEBT_TO_GDP_DISTRESS.schema, constants=_CONSTANTS_26, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_PV_DEBT_TO_GDP_DISTRESS.cells)
 def compute_probability_pv_debt_to_gdp_distress(inputs: ProbabilityPvDebtToGdpDistressInputs) -> data.ProbabilityPvDebtToGdpDistress:
-    """Compute the probability of external-debt distress for the PV of debt-to-GDP ratio.
+    """Compute the probability of external-debt distress for the PV debt-to-GDP ratio.
 
-    Derives baseline, historical, MX, and threshold distress probabilities for PV debt/GDP from the supplied scenario inputs.
+    Derives the probability-approach distress series used to assess external debt vulnerability across baseline, historical, MX, and threshold scenarios.
 
     Args:
-        inputs: Keyword-only bundle of probability-approach inputs; its `TIME_PERIOD` axis is taken from `input3_old_debt_service`, and its typed series supply the PV debt/GDP indicator paths and shock settings used to evaluate distress.
+        inputs: Typed input bundle containing the macro-debt, financing, scenario, and projection-coordinate controls required to evaluate PV debt-to-GDP distress probabilities.
 
     Returns:
-        A `data.ProbabilityPvDebtToGdpDistress` series holding the PV debt/GDP distress probabilities for baseline, historical, MX, and threshold cases along the `TIME_PERIOD` axis.
+        A data.ProbabilityPvDebtToGdpDistress named-axis series of external-debt distress probabilities indexed by SCENARIO and TIME_PERIOD.
     """
     if not isinstance(inputs, ProbabilityPvDebtToGdpDistressInputs):
         raise TypeError(
@@ -961,17 +961,17 @@ def compute_probability_pv_debt_to_gdp_distress(inputs: ProbabilityPvDebtToGdpDi
     return model.Model(inputs).probability_pv_debt_to_gdp_distress
 
 
-@publish(data.PROBABILITY_PV_DEBT_TO_EXPORTS_DISTRESS.schema, constants=_CONSTANTS_27, cells=data.PROBABILITY_PV_DEBT_TO_EXPORTS_DISTRESS.cells)
+@publish(data.PROBABILITY_PV_DEBT_TO_EXPORTS_DISTRESS.schema, constants=_CONSTANTS_27, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_PV_DEBT_TO_EXPORTS_DISTRESS.cells)
 def compute_probability_pv_debt_to_exports_distress(inputs: ProbabilityPvDebtToExportsDistressInputs) -> data.ProbabilityPvDebtToExportsDistress:
-    """Compute PV debt-to-exports distress probabilities across baseline, historical, MX, and threshold paths.
+    """Compute the probability of external-debt distress for PV debt-to-exports.
 
-    Derive the probability of external-debt distress for the PV debt-to-exports indicator from the configured scenario inputs.
+    Produces the distress-probability series under baseline, historical, MX, and threshold scenarios.
 
     Args:
-        inputs: Keyword-only input series carrying the PV debt-to-exports indicator paths, shock scenarios, historical averages, and thresholds over the catalog's named-axis coordinates.
+        inputs: Typed input bundle of data series and scalars supplying the PV debt-to-exports probability model, including the scenario working language and first projection year that determine output coordinates.
 
     Returns:
-        A data.ProbabilityPvDebtToExportsDistress series giving the distress probability for each scenario path along the named-axis coordinates.
+        Typed data series of external-debt distress probabilities indexed by SCENARIO and TIME_PERIOD, with scenario keys determined by start_working_language and time keys by first_projection_year.
     """
     if not isinstance(inputs, ProbabilityPvDebtToExportsDistressInputs):
         raise TypeError(
@@ -980,17 +980,17 @@ def compute_probability_pv_debt_to_exports_distress(inputs: ProbabilityPvDebtToE
     return model.Model(inputs).probability_pv_debt_to_exports_distress
 
 
-@publish(data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS_DISTRESS.schema, constants=_CONSTANTS_28, cells=data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS_DISTRESS.cells)
+@publish(data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS_DISTRESS.schema, constants=_CONSTANTS_28, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_DEBT_SERVICE_TO_EXPORTS_DISTRESS.cells)
 def compute_probability_debt_service_to_exports_distress(inputs: ProbabilityDebtServiceToExportsDistressInputs) -> data.ProbabilityDebtServiceToExportsDistress:
-    """Compute external-debt distress probabilities from the debt service-to-exports ratio.
+    """Compute the probability of external-debt distress from the debt service-to-exports ratio.
 
-    Derive baseline, historical, MX, and threshold distress probability series for the debt service-to-exports indicator.
+    Derive the debt service-to-exports distress probability series across the baseline, historical, MX, and threshold scenarios.
 
     Args:
-        inputs: ProbabilityDebtServiceToExportsDistressInputs dataclass supplying the debt service-to-exports series and related macro/financing inputs for probability-path calculation.
+        inputs: Inputs dataclass containing the named-axis series and scalar controls required for the debt service-to-exports probability calculation.
 
     Returns:
-        A data.ProbabilityDebtServiceToExportsDistress series containing baseline, historical, MX, and threshold distress probabilities.
+        A typed data.ProbabilityDebtServiceToExportsDistress series of external-debt distress probabilities for debt service-to-exports under baseline, historical, MX, and threshold scenarios.
     """
     if not isinstance(inputs, ProbabilityDebtServiceToExportsDistressInputs):
         raise TypeError(
@@ -999,17 +999,17 @@ def compute_probability_debt_service_to_exports_distress(inputs: ProbabilityDebt
     return model.Model(inputs).probability_debt_service_to_exports_distress
 
 
-@publish(data.PROBABILITY_DEBT_SERVICE_TO_REVENUE_DISTRESS.schema, constants=_CONSTANTS_29, cells=data.PROBABILITY_DEBT_SERVICE_TO_REVENUE_DISTRESS.cells)
+@publish(data.PROBABILITY_DEBT_SERVICE_TO_REVENUE_DISTRESS.schema, constants=_CONSTANTS_29, dynamic_axes=('SCENARIO', 'TIME_PERIOD'), cells=data.PROBABILITY_DEBT_SERVICE_TO_REVENUE_DISTRESS.cells)
 def compute_probability_debt_service_to_revenue_distress(inputs: ProbabilityDebtServiceToRevenueDistressInputs) -> data.ProbabilityDebtServiceToRevenueDistress:
-    """Compute debt service-to-revenue distress probabilities across baseline, historical, MX, and threshold scenarios.
+    """Compute the probability of external-debt distress for the debt service-to-revenue ratio across scenario coordinates.
 
-    Evaluates authored coordinate identities to derive the external-debt distress probability for the debt service-to-revenue indicator.
+    Derive the `data.ProbabilityDebtServiceToRevenueDistress` series for baseline, historical, MX, and threshold cases from the probability-approach inputs, with `SCENARIO` and `TIME_PERIOD` coordinates resolved by the input settings.
 
     Args:
-        inputs: Typed input bundle containing the debt service-to-revenue probability assumptions and the coordinate identities used to define the TIME_PERIOD grid.
+        inputs: Typed `ProbabilityDebtServiceToRevenueDistressInputs` dataclass of named-axis series over catalog coordinates supplying the probability-approach inputs for the debt service-to-revenue indicator.
 
     Returns:
-        A data.ProbabilityDebtServiceToRevenueDistress series of external-debt distress probabilities for debt service/revenue under baseline, historical, MX, and threshold scenarios over TIME_PERIOD.
+        A `data.ProbabilityDebtServiceToRevenueDistress` named-axis series of external-debt distress probabilities for the debt service-to-revenue ratio under baseline, historical, MX, and threshold scenarios.
     """
     if not isinstance(inputs, ProbabilityDebtServiceToRevenueDistressInputs):
         raise TypeError(
@@ -1379,17 +1379,17 @@ def compute_overall_risk_rating_numeric(inputs: OverallRiskRatingNumericInputs) 
     return model.Model(inputs).overall_risk_rating_numeric
 
 
-@publish(data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_GDP_RATIO_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_45, cells=data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_GDP_RATIO_PV_DEBT_TO_GDP.cells)
+@publish(data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_GDP_RATIO_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_45, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_GDP_RATIO_PV_DEBT_TO_GDP.cells)
 def compute_chart_output_chart_data_pv_of_debt_to_gdp_ratio_pv_debt_to_gdp(inputs: ChartOutputChartDataPvOfDebtToGdpRatioPvDebtToGdpInputs) -> data.ChartOutputChartDataPvOfDebtToGdpRatioPvDebtToGdp:
-    """Compute the PV of Debt-to-GDP Ratio chart-data series for the LIC-DSF Chart Data sheet.
+    """Compute the Chart Data PV of Debt-to-GDP Ratio series.
 
-    Evaluates the authored coordinate identities that populate the public-debt PV of Debt-to-GDP chart block across the standard scenario ladder.
+    Produces the PV of Debt-to-GDP Ratio chart series over projection years keyed by scenario.
 
     Args:
-        inputs: Dataclass of keyword-only inputs supplying the scenario ladder and projection-year coordinates that parameterize the PV of Debt-to-GDP Ratio chart series; it aggregates the bound input series rather than acting as a single series itself.
+        inputs: Input dataclass containing the authored coordinate identities and series inputs required to compute the Chart Data PV of Debt-to-GDP Ratio output.
 
     Returns:
-        `data.ChartOutputChartDataPvOfDebtToGdpRatioPvDebtToGdp` series: the PV of Debt-to-GDP Ratio on Chart Data over the projection-year grid, keyed by scenario (Baseline, A1 historical, B1–B6, C1–C4, A2 customized).
+        A data.ChartOutputChartDataPvOfDebtToGdpRatioPvDebtToGdp series giving the PV of Debt-to-GDP Ratio on Chart Data, keyed by scenario.
     """
     if not isinstance(inputs, ChartOutputChartDataPvOfDebtToGdpRatioPvDebtToGdpInputs):
         raise TypeError(
@@ -1398,17 +1398,17 @@ def compute_chart_output_chart_data_pv_of_debt_to_gdp_ratio_pv_debt_to_gdp(input
     return model.Model(inputs).chart_output_chart_data_pv_of_debt_to_gdp_ratio_pv_debt_to_gdp
 
 
-@publish(data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_REVENUE_RATIO_PV_DEBT_TO_REVENUE.schema, constants=_CONSTANTS_46, cells=data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_REVENUE_RATIO_PV_DEBT_TO_REVENUE.cells)
+@publish(data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_REVENUE_RATIO_PV_DEBT_TO_REVENUE.schema, constants=_CONSTANTS_46, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_CHART_DATA_PV_OF_DEBT_TO_REVENUE_RATIO_PV_DEBT_TO_REVENUE.cells)
 def compute_chart_output_chart_data_pv_of_debt_to_revenue_ratio_pv_debt_to_revenue(inputs: ChartOutputChartDataPvOfDebtToRevenueRatioPvDebtToRevenueInputs) -> data.ChartOutputChartDataPvOfDebtToRevenueRatioPvDebtToRevenue:
-    """Compute the Chart Data PV of Debt-to-Revenue ratio series across scenarios.
+    """Compute the Chart Data PV of Debt-to-Revenue Ratio series across scenarios.
 
-    Evaluates the PV of public debt-to-revenue ratio projection ladder used by the LIC-DSF public-debt stress charts.
+    Produce the public-debt stress-block series of present-value debt to revenue on the Chart Data time grid.
 
     Args:
-        inputs: Keyword-only dataclass of input series supplying macro, debt, revenue, and stress-scenario assumptions that drive the PV of Debt-to-Revenue ratio identities, with the projection grid aligned to the debt-service history.
+        inputs: Typed inputs series bundle containing the named-axis series and scalar controls needed to derive the output, including the first projection year that anchors TIME_PERIOD.
 
     Returns:
-        A `data.ChartOutputChartDataPvOfDebtToRevenueRatioPvDebtToRevenue` series of PV of Debt-to-Revenue ratios on the Chart Data year grid, keyed by scenario.
+        Typed data series of PV of Debt-to-Revenue Ratio on Chart Data, keyed by scenario over the TIME_PERIOD coordinate grid.
     """
     if not isinstance(inputs, ChartOutputChartDataPvOfDebtToRevenueRatioPvDebtToRevenueInputs):
         raise TypeError(
@@ -1417,17 +1417,17 @@ def compute_chart_output_chart_data_pv_of_debt_to_revenue_ratio_pv_debt_to_reven
     return model.Model(inputs).chart_output_chart_data_pv_of_debt_to_revenue_ratio_pv_debt_to_revenue
 
 
-@publish(data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_REVENUE_RATIO_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_47, cells=data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_REVENUE_RATIO_DEBT_SERVICE_TO_REVENUE.cells)
+@publish(data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_REVENUE_RATIO_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_47, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_REVENUE_RATIO_DEBT_SERVICE_TO_REVENUE.cells)
 def compute_chart_output_chart_data_debt_service_to_revenue_ratio_debt_service_to_revenue(inputs: ChartOutputChartDataDebtServiceToRevenueRatioDebtServiceToRevenueInputs) -> data.ChartOutputChartDataDebtServiceToRevenueRatioDebtServiceToRevenue:
-    """Compute the Debt Service-to-Revenue Ratio chart series from authored coordinate identities.
+    """Compute the Chart Data debt service-to-revenue ratio series keyed by scenario.
 
-    Derives the `Chart Data` Debt Service-to-Revenue Ratio series, keyed by scenario along `TIME_PERIOD`, from the supplied input series.
+    Assembles the scenario-indexed debt service-to-revenue chart series from the authored coordinate identities over the projection year grid.
 
     Args:
-        inputs: Typed input container holding the named-axis `data.*` series and scalars used to resolve the Debt Service-to-Revenue Ratio coordinates.
+        inputs: Typed data.* inputs bundle supplying the authored coordinate identities and scalar controls, including the first projection year that determines the `TIME_PERIOD` keys.
 
     Returns:
-        A `data.ChartOutputChartDataDebtServiceToRevenueRatioDebtServiceToRevenue` series of Debt Service-to-Revenue Ratio values keyed by scenario along `TIME_PERIOD`.
+        A typed data.ChartOutputChartDataDebtServiceToRevenueRatioDebtServiceToRevenue series holding the debt service-to-revenue ratio, keyed by scenario across the projection `TIME_PERIOD` grid.
     """
     if not isinstance(inputs, ChartOutputChartDataDebtServiceToRevenueRatioDebtServiceToRevenueInputs):
         raise TypeError(
@@ -1436,17 +1436,17 @@ def compute_chart_output_chart_data_debt_service_to_revenue_ratio_debt_service_t
     return model.Model(inputs).chart_output_chart_data_debt_service_to_revenue_ratio_debt_service_to_revenue
 
 
-@publish(data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_GDP_RATIO_DEBT_SERVICE_GDP_RATIO.schema, constants=_CONSTANTS_47, cells=data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_GDP_RATIO_DEBT_SERVICE_GDP_RATIO.cells)
+@publish(data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_GDP_RATIO_DEBT_SERVICE_GDP_RATIO.schema, constants=_CONSTANTS_47, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_CHART_DATA_DEBT_SERVICE_TO_GDP_RATIO_DEBT_SERVICE_GDP_RATIO.cells)
 def compute_chart_output_chart_data_debt_service_to_gdp_ratio_debt_service_gdp_ratio(inputs: ChartOutputChartDataDebtServiceToGdpRatioDebtServiceGdpRatioInputs) -> data.ChartOutputChartDataDebtServiceToGdpRatioDebtServiceGdpRatio:
-    """Compute the Chart Data debt service-to-GDP ratio series from authored coordinate inputs.
+    """Compute the Chart Data Debt Service-to-GDP Ratio series from its authored coordinate inputs.
 
-    Builds the scenario-keyed debt service-to-GDP ratio output for the Chart Data surface.
+    Produce the scenario-keyed Debt Service-to-GDP Ratio output used by the LIC-DSF Chart Data surface.
 
     Args:
-        inputs: Typed inputs dataclass containing the authored coordinate identities used to compute the Chart Data debt service-to-GDP ratio.
+        inputs: Typed input bundle containing the coordinate-aligned source series required to compute the Chart Data Debt Service-to-GDP Ratio.
 
     Returns:
-        A typed Chart Data debt service-to-GDP ratio series keyed by scenario.
+        Scenario-keyed data.ChartOutputChartDataDebtServiceToGdpRatioDebtServiceGdpRatio series of Debt Service-to-GDP Ratio values on Chart Data.
     """
     if not isinstance(inputs, ChartOutputChartDataDebtServiceToGdpRatioDebtServiceGdpRatioInputs):
         raise TypeError(
@@ -1455,17 +1455,17 @@ def compute_chart_output_chart_data_debt_service_to_gdp_ratio_debt_service_gdp_r
     return model.Model(inputs).chart_output_chart_data_debt_service_to_gdp_ratio_debt_service_gdp_ratio
 
 
-@publish(data.CHART_PV_DEBT_GDP_RATIO_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_48, cells=data.CHART_PV_DEBT_GDP_RATIO_CUSTOM_ALTERNATIVE_SCENARIO.cells)
+@publish(data.CHART_PV_DEBT_GDP_RATIO_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_48, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_PV_DEBT_GDP_RATIO_CUSTOM_ALTERNATIVE_SCENARIO.cells)
 def compute_chart_pv_debt_gdp_ratio_custom_alternative_scenario(inputs: ChartPvDebtGdpRatioCustomAlternativeScenarioInputs) -> data.ChartPvDebtGdpRatioCustomAlternativeScenario:
-    """Compute the Chart Data PV of debt-to-GDP ratio path for the A2 customized alternative scenario.
+    """Compute the customized alternative-scenario (A2) PV of debt-to-GDP ratio series.
 
-    Evaluates the Chart Data row 51 series (PV of debt-to GDP ratio, A2 alternative scenario) over the projection year grid so the customized scenario can be charted alongside the baseline and standard stress ladder.
+    Derive the Chart Data row 51 customized-scenario PV of debt-to-GDP path from the supplied scenario inputs.
 
     Args:
-        inputs: Typed input dataclass carrying the customized alternative-scenario assumptions and the upstream macro, debt, and discount-rate series required to evaluate the A2 scenario; its TIME_PERIOD axis is determined by input3_old_debt_service.
+        inputs: Typed input bundle providing the customized alternative-scenario assumptions and coordinate data needed to evaluate the ratio.
 
     Returns:
-        A `data.ChartPvDebtGdpRatioCustomAlternativeScenario` series: PV of debt-to-GDP ratio values for the customized A2 scenario indexed along TIME_PERIOD, on the same year grid as Chart Data row 35.
+        A `data.ChartPvDebtGdpRatioCustomAlternativeScenario` series of PV debt-to-GDP ratios keyed by `TIME_PERIOD` over the projection years.
     """
     if not isinstance(inputs, ChartPvDebtGdpRatioCustomAlternativeScenarioInputs):
         raise TypeError(
@@ -1474,17 +1474,17 @@ def compute_chart_pv_debt_gdp_ratio_custom_alternative_scenario(inputs: ChartPvD
     return model.Model(inputs).chart_pv_debt_gdp_ratio_custom_alternative_scenario
 
 
-@publish(data.CHART_OUTPUT_PV_DEBT_GDP_RATIO.schema, constants=_CONSTANTS_49, cells=data.CHART_OUTPUT_PV_DEBT_GDP_RATIO.cells)
+@publish(data.CHART_OUTPUT_PV_DEBT_GDP_RATIO.schema, constants=_CONSTANTS_49, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_PV_DEBT_GDP_RATIO.cells)
 def compute_chart_output_pv_debt_gdp_ratio(inputs: ChartOutputPvDebtGdpRatioInputs) -> data.ChartOutputPvDebtGdpRatio:
-    """Computes the Chart Data PV of debt-to-GDP ratio series by scenario.
+    """Compute the PV of debt-to-GDP ratio series for the Chart Data output.
 
-    Produces the public-debt stress metric used in the LIC-DSF chart outputs from the authored input bundle.
+    Evaluates the authored coordinate identities to produce the public PV debt-to-GDP ratio series keyed by scenario.
 
     Args:
-        inputs: Keyword-only input bundle supplying the scenario and model parameters required to compute the Chart Data PV of debt-to-GDP ratio series.
+        inputs: Input bundle supplying the coordinate identities and projection-year settings used to compute the Chart Data series.
 
     Returns:
-        A `data.ChartOutputPvDebtGdpRatio` data series containing PV of debt-to-GDP ratios on Chart Data, keyed by scenario.
+        A data.ChartOutputPvDebtGdpRatio series containing the PV of debt-to-GDP ratio, keyed by scenario.
     """
     if not isinstance(inputs, ChartOutputPvDebtGdpRatioInputs):
         raise TypeError(
@@ -1493,17 +1493,17 @@ def compute_chart_output_pv_debt_gdp_ratio(inputs: ChartOutputPvDebtGdpRatioInpu
     return model.Model(inputs).chart_output_pv_debt_gdp_ratio
 
 
-@publish(data.CHART_PV_DEBT_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_48, cells=data.CHART_PV_DEBT_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.cells)
+@publish(data.CHART_PV_DEBT_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_48, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_PV_DEBT_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.cells)
 def compute_chart_pv_debt_to_exports_custom_alternative_scenario(inputs: ChartPvDebtToExportsCustomAlternativeScenarioInputs) -> data.ChartPvDebtToExportsCustomAlternativeScenario:
-    """Compute the PV of debt-to-exports ratio for the customized alternative scenario.
+    """Compute the customized alternative-scenario PV of debt-to-exports ratio chart series.
 
-    Evaluates Chart Data row 93, the A2 customized alternative-scenario PV of debt-to-exports path, from the supplied scenario inputs.
+    Produce the Chart Data row 93 series (PV of debt-to-exports ratio, A2. Alternative Scenario) calibrated by the supplied scenario inputs.
 
     Args:
-        inputs: Typed input bundle of named-axis Chart Data series and scalar scenario settings used to compute the customized alternative-scenario debt-to-exports path.
+        inputs: Typed inputs dataclass carrying the customized-scenario assumptions and projection settings that determine the TIME_PERIOD coordinate keys via first_projection_year.
 
     Returns:
-        The computed data.ChartPvDebtToExportsCustomAlternativeScenario series, giving the PV of debt-to-exports ratio along the projection-year coordinate from Chart Data row 35.
+        A data.ChartPvDebtToExportsCustomAlternativeScenario series of PV of debt-to-exports ratios indexed over the TIME_PERIOD projection years.
     """
     if not isinstance(inputs, ChartPvDebtToExportsCustomAlternativeScenarioInputs):
         raise TypeError(
@@ -1512,17 +1512,17 @@ def compute_chart_pv_debt_to_exports_custom_alternative_scenario(inputs: ChartPv
     return model.Model(inputs).chart_pv_debt_to_exports_custom_alternative_scenario
 
 
-@publish(data.CHART_OUTPUT_PV_DEBT_TO_EXPORTS.schema, constants=_CONSTANTS_50, cells=data.CHART_OUTPUT_PV_DEBT_TO_EXPORTS.cells)
+@publish(data.CHART_OUTPUT_PV_DEBT_TO_EXPORTS.schema, constants=_CONSTANTS_50, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_PV_DEBT_TO_EXPORTS.cells)
 def compute_chart_output_pv_debt_to_exports(inputs: ChartOutputPvDebtToExportsInputs) -> data.ChartOutputPvDebtToExports:
-    """Compute the PV of debt-to-exports ratio series for Chart Data.
+    """Compute the PV of debt-to-exports ratio chart series keyed by scenario.
 
-    Produce the scenario-keyed PV debt-to-exports chart output from the supplied chart-output inputs.
+    Derives the projected PV of debt-to-exports ratio paths from the supplied inputs so they can populate the corresponding Chart Data output.
 
     Args:
-        inputs: The chart-output inputs dataclass supplying the typed data series and scalar settings needed to compute the PV debt-to-exports output.
+        inputs: Typed input bundle supplying the macro, debt, and scenario coordinate series and scalars needed to compute the PV of debt-to-exports ratio paths.
 
     Returns:
-        A data.ChartOutputPvDebtToExports series containing the PV of debt-to-exports ratio, keyed by scenario.
+        A `data.ChartOutputPvDebtToExports` series holding the PV of debt-to-exports ratio over `TIME_PERIOD`, keyed by scenario.
     """
     if not isinstance(inputs, ChartOutputPvDebtToExportsInputs):
         raise TypeError(
@@ -1531,17 +1531,17 @@ def compute_chart_output_pv_debt_to_exports(inputs: ChartOutputPvDebtToExportsIn
     return model.Model(inputs).chart_output_pv_debt_to_exports
 
 
-@publish(data.CHART_DEBT_SERVICE_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_51, cells=data.CHART_DEBT_SERVICE_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.cells)
+@publish(data.CHART_DEBT_SERVICE_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_51, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_DEBT_SERVICE_TO_EXPORTS_CUSTOM_ALTERNATIVE_SCENARIO.cells)
 def compute_chart_debt_service_to_exports_custom_alternative_scenario(inputs: ChartDebtServiceToExportsCustomAlternativeScenarioInputs) -> data.ChartDebtServiceToExportsCustomAlternativeScenario:
-    """Compute the customized alternative-scenario debt service-to-exports chart series.
+    """Compute the customized alternative-scenario debt service-to-exports ratio chart series.
 
-    Produces the Chart Data row 135 A2 customized alternative-scenario series for the debt service-to-exports ratio over projection years from row 35.
+    Evaluates Chart Data row 135 for the customized alternative scenario across the projection-year coordinate grid derived from the first projection year.
 
     Args:
-        inputs: Typed bundle of named-axis data-series inputs and scalar assumptions used for the customized alternative-scenario calculation.
+        inputs: Typed input dataclass supplying the customized alternative-scenario assumptions and coordinates needed to evaluate the debt service-to-exports ratio series.
 
     Returns:
-        A data.ChartDebtServiceToExportsCustomAlternativeScenario series for Chart Data row 135, the debt service-to-exports ratio under the A2 customized alternative scenario, indexed over the projection years from row 35.
+        A data.ChartDebtServiceToExportsCustomAlternativeScenario series containing the customized alternative-scenario debt service-to-exports ratio indexed by TIME_PERIOD over the projection-year grid.
     """
     if not isinstance(inputs, ChartDebtServiceToExportsCustomAlternativeScenarioInputs):
         raise TypeError(
@@ -1550,17 +1550,17 @@ def compute_chart_debt_service_to_exports_custom_alternative_scenario(inputs: Ch
     return model.Model(inputs).chart_debt_service_to_exports_custom_alternative_scenario
 
 
-@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_EXPORTS.schema, constants=_CONSTANTS_52, cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_EXPORTS.cells)
+@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_EXPORTS.schema, constants=_CONSTANTS_52, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_EXPORTS.cells)
 def compute_chart_output_debt_service_to_exports(inputs: ChartOutputDebtServiceToExportsInputs) -> data.ChartOutputDebtServiceToExports:
-    """Compute the debt service-to-exports chart series from authored coordinate identities.
+    """Compute the debt service-to-exports ratio chart output.
 
-    Produce the Chart Data debt service-to-exports ratio series keyed by scenario over the projection time axis.
+    Produces the Chart Data debt service-to-exports series, keyed by scenario, from the supplied chart inputs.
 
     Args:
-        inputs: Input bundle of named-axis series and scalars supplying the debt service-to-exports chart calculation.
+        inputs: Input bundle supplying the coordinate identity and scenario data used to derive the debt service-to-exports series.
 
     Returns:
-        A data.ChartOutputDebtServiceToExports named-axis series containing the debt service-to-exports ratio on Chart Data, keyed by scenario.
+        A data.ChartOutputDebtServiceToExports series of debt service-to-exports ratios keyed by scenario.
     """
     if not isinstance(inputs, ChartOutputDebtServiceToExportsInputs):
         raise TypeError(
@@ -1569,17 +1569,17 @@ def compute_chart_output_debt_service_to_exports(inputs: ChartOutputDebtServiceT
     return model.Model(inputs).chart_output_debt_service_to_exports
 
 
-@publish(data.CHART_DEBT_SERVICE_TO_REVENUE_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_51, cells=data.CHART_DEBT_SERVICE_TO_REVENUE_CUSTOM_ALTERNATIVE_SCENARIO.cells)
+@publish(data.CHART_DEBT_SERVICE_TO_REVENUE_CUSTOM_ALTERNATIVE_SCENARIO.schema, constants=_CONSTANTS_51, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_DEBT_SERVICE_TO_REVENUE_CUSTOM_ALTERNATIVE_SCENARIO.cells)
 def compute_chart_debt_service_to_revenue_custom_alternative_scenario(inputs: ChartDebtServiceToRevenueCustomAlternativeScenarioInputs) -> data.ChartDebtServiceToRevenueCustomAlternativeScenario:
-    """Compute the customized alternative-scenario debt service-to-revenue chart series.
+    """Compute the customized A2 alternative-scenario debt service-to-revenue ratio series.
 
-    Derive the Chart Data row 177 customized-scenario ratio across projection years from the supplied inputs.
+    Generate the Chart Data row 177 debt service-to-revenue ratio path for the customized alternative scenario across the projection-year coordinate grid.
 
     Args:
-        inputs: Typed input bundle containing the customized alternative-scenario assumptions and catalog-aligned series required to evaluate the chart calculation.
+        inputs: Typed inputs dataclass containing the customized scenario assumptions and coordinate inputs used to derive the alternative-scenario debt service-to-revenue series.
 
     Returns:
-        The computed debt service-to-revenue customized alternative-scenario series for Chart Data row 177, aligned to the projection-year grid from row 35.
+        A data.ChartDebtServiceToRevenueCustomAlternativeScenario typed series of debt service-to-revenue ratios indexed by catalog coordinates, including TIME_PERIOD projection years.
     """
     if not isinstance(inputs, ChartDebtServiceToRevenueCustomAlternativeScenarioInputs):
         raise TypeError(
@@ -1588,17 +1588,17 @@ def compute_chart_debt_service_to_revenue_custom_alternative_scenario(inputs: Ch
     return model.Model(inputs).chart_debt_service_to_revenue_custom_alternative_scenario
 
 
-@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_53, cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE.cells)
+@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE.schema, constants=_CONSTANTS_53, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE.cells)
 def compute_chart_output_debt_service_to_revenue(inputs: ChartOutputDebtServiceToRevenueInputs) -> data.ChartOutputDebtServiceToRevenue:
-    """Computes the Chart Data debt service-to-revenue ratio series by scenario.
+    """Computes the debt service-to-revenue ratio series on Chart Data.
 
-    Derives the published debt service-to-revenue chart output from the supplied input bundle using authored coordinate identities.
+    Derives the scenario-keyed debt service-to-revenue ratio paths used in the public-debt stress blocks and DSA charts.
 
     Args:
-        inputs: Keyword-only input bundle of named-axis series and scalar assumptions that supply the debt service and revenue identities, including the time-axis coverage for old debt service.
+        inputs: Input series bundle supplying the debt service, revenue, and scenario assumptions required to evaluate the ratio across the projection horizon.
 
     Returns:
-        A scenario-keyed Chart Data series containing the debt service-to-revenue ratio.
+        A data.ChartOutputDebtServiceToRevenue series of debt service-to-revenue ratios on Chart Data, keyed by scenario and year.
     """
     if not isinstance(inputs, ChartOutputDebtServiceToRevenueInputs):
         raise TypeError(
@@ -1607,17 +1607,17 @@ def compute_chart_output_debt_service_to_revenue(inputs: ChartOutputDebtServiceT
     return model.Model(inputs).chart_output_debt_service_to_revenue
 
 
-@publish(data.CHART_OUTPUT_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_45, cells=data.CHART_OUTPUT_PV_DEBT_TO_GDP.cells)
+@publish(data.CHART_OUTPUT_PV_DEBT_TO_GDP.schema, constants=_CONSTANTS_45, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_PV_DEBT_TO_GDP.cells)
 def compute_chart_output_pv_debt_to_gdp(inputs: ChartOutputPvDebtToGdpInputs) -> data.ChartOutputPvDebtToGdp:
-    """Compute the Chart Data PV of Debt-to-GDP ratio series by scenario.
+    """Compute the PV of Debt-to-GDP Ratio chart series from the supplied inputs.
 
-    Projects public-debt PV-to-GDP ratios across the DSA scenario ladder for chart and stress-chart outputs.
+    Evaluates the authored coordinate identities to produce the Chart Data PV of Debt-to-GDP Ratio series keyed by scenario.
 
     Args:
-        inputs: Keyword-only input bundle of Chart Data coordinate series and scalars used to derive the PV of Debt-to-GDP projection paths.
+        inputs: Input values bundled as a `ChartOutputPvDebtToGdpInputs` dataclass; determines the scenario-keyed output along `TIME_PERIOD` from `first_projection_year`.
 
     Returns:
-        A data.ChartOutputPvDebtToGdp series of projected PV of Debt-to-GDP ratios on Chart Data, keyed by scenario over the projection time grid.
+        The `data.ChartOutputPvDebtToGdp` series containing the PV of Debt-to-GDP Ratio on Chart Data, keyed by scenario.
     """
     if not isinstance(inputs, ChartOutputPvDebtToGdpInputs):
         raise TypeError(
@@ -1626,17 +1626,17 @@ def compute_chart_output_pv_debt_to_gdp(inputs: ChartOutputPvDebtToGdpInputs) ->
     return model.Model(inputs).chart_output_pv_debt_to_gdp
 
 
-@publish(data.CHART_PV_DEBT_TO_REVENUE_MX_SHOCK_STANDARD_TAILORED.schema, constants=_CONSTANTS_46, cells=data.CHART_PV_DEBT_TO_REVENUE_MX_SHOCK_STANDARD_TAILORED.cells)
+@publish(data.CHART_PV_DEBT_TO_REVENUE_MX_SHOCK_STANDARD_TAILORED.schema, constants=_CONSTANTS_46, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_PV_DEBT_TO_REVENUE_MX_SHOCK_STANDARD_TAILORED.cells)
 def compute_chart_pv_debt_to_revenue_mx_shock_standard_tailored(inputs: ChartPvDebtToRevenueMxShockStandardTailoredInputs) -> data.ChartPvDebtToRevenueMxShockStandardTailored:
-    """Compute the PV of Debt-to-Revenue Ratio under the MX shock Standard&Tailored scenario from Chart Data row 306.
+    """Compute the PV of Debt-to-Revenue Ratio under the MX shock Standard & Tailored scenario.
 
-    Produces the named-axis stress-chart series over the workbook projection years for public Chart Data extraction.
+    Derive the Chart Data row 306 figure series from the supplied authored coordinate inputs.
 
     Args:
-        inputs: Typed input bundle of named-axis series and scalar settings; `TIME_PERIOD` keys are determined by the old debt-service series.
+        inputs: Typed input series bundle supplying the coordinate values needed to evaluate the MX shock Standard & Tailored PV debt-to-revenue path.
 
     Returns:
-        A `data.ChartPvDebtToRevenueMxShockStandardTailored` named-axis series over `TIME_PERIOD`, aligned to the Chart Data row 306 year grid.
+        Typed data.ChartPvDebtToRevenueMxShockStandardTailored series indexed by TIME_PERIOD, with projection years determined by first_projection_year.
     """
     if not isinstance(inputs, ChartPvDebtToRevenueMxShockStandardTailoredInputs):
         raise TypeError(
@@ -1645,17 +1645,17 @@ def compute_chart_pv_debt_to_revenue_mx_shock_standard_tailored(inputs: ChartPvD
     return model.Model(inputs).chart_pv_debt_to_revenue_mx_shock_standard_tailored
 
 
-@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE_FISCAL.schema, constants=_CONSTANTS_47, cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE_FISCAL.cells)
+@publish(data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE_FISCAL.schema, constants=_CONSTANTS_47, dynamic_axes=('TIME_PERIOD',), cells=data.CHART_OUTPUT_DEBT_SERVICE_TO_REVENUE_FISCAL.cells)
 def compute_chart_output_debt_service_to_revenue_fiscal(inputs: ChartOutputDebtServiceToRevenueFiscalInputs) -> data.ChartOutputDebtServiceToRevenueFiscal:
-    """Compute the Chart Data fiscal debt service-to-revenue ratio output.
+    """Compute the fiscal Debt Service-to-Revenue Ratio series on Chart Data.
 
-    Build the fiscal debt service-to-revenue ratio series from authored coordinate identities and scenario-specific input series.
+    Derive the public-debt debt service-to-revenue ratio across the scenario ladder from the authored coordinate identities and align it to the projection time grid starting at the first projection year.
 
     Args:
-        inputs: Dataclass of input series, including old debt service, that determines the `TIME_PERIOD` keys and values for the fiscal debt service-to-revenue calculation.
+        inputs: Typed bundle of inputs supplying the fiscal debt-service and revenue coordinate series needed to evaluate the ratio over the scenario ladder and projection years.
 
     Returns:
-        `data.ChartOutputDebtServiceToRevenueFiscal` series containing Debt Service-to-Revenue Ratio on Chart Data, keyed by scenario.
+        A data.ChartOutputDebtServiceToRevenueFiscal series holding the Debt Service-to-Revenue Ratio on Chart Data, keyed by scenario and indexed over TIME_PERIOD from the first projection year.
     """
     if not isinstance(inputs, ChartOutputDebtServiceToRevenueFiscalInputs):
         raise TypeError(

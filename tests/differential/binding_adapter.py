@@ -257,8 +257,12 @@ def compute_leaf_names(function: Callable[..., object]) -> tuple[str, ...]:
     function_name = getattr(function, "__name__", type(function).__name__)
     if list(parameters) == ["inputs"]:
         annotation = _resolve_annotation(function, "inputs")
-        if annotation is not None and dataclasses.is_dataclass(annotation):
-            return tuple(field.name for field in dataclasses.fields(annotation))
+        if annotation is not None:
+            if dataclasses.is_dataclass(annotation):
+                return tuple(field.name for field in dataclasses.fields(annotation))
+            describe = getattr(annotation, "describe", None)
+            if hasattr(annotation, "STAGE1_INPUTS") and callable(describe):
+                return tuple(cast(Mapping[str, object], describe()))
     names: list[str] = []
     for name, parameter in parameters.items():
         if parameter.kind is inspect.Parameter.VAR_POSITIONAL:
@@ -278,13 +282,36 @@ def call_compute(
         annotation = getattr(pkg, annotation, None) or getattr(
             compute, "__globals__", {}
         ).get(annotation)
-    if annotation is None or not hasattr(annotation, "from_defaults"):
-        compute_name = getattr(compute, "__name__", type(compute).__name__)
-        raise TypeError(
-            f"{compute_name}() expected an Inputs class with from_defaults(), "
-            "not leaf keywords"
-        )
-    return compute(annotation.from_defaults(**kwargs))
+    if annotation is not None and hasattr(annotation, "from_defaults"):
+        return compute(annotation.from_defaults(**kwargs))
+    if annotation is not None and hasattr(annotation, "stage_from_defaults"):
+        stage1_names = frozenset(getattr(annotation, "STAGE1_INPUTS", ()))
+        stage1_kwargs = {
+            name: value for name, value in kwargs.items() if name in stage1_names
+        }
+        stage2_kwargs = {
+            name: value for name, value in kwargs.items() if name not in stage1_names
+        }
+        stage = annotation.stage_from_defaults(**stage1_kwargs)
+        specs = getattr(stage, "specs", None)
+        rekeyed: dict[str, object] = {}
+        for name, value in stage2_kwargs.items():
+            spec = getattr(specs, name, None) if specs is not None else None
+            with_domain = getattr(value, "with_domain", None)
+            if (
+                spec is not None
+                and _named_series_domain_size(value) is not None
+                and getattr(value, "domain", None) != spec.domain
+                and callable(with_domain)
+            ):
+                value = with_domain(spec.domain, schema=spec.schema, cells=spec.cells)
+            rekeyed[name] = value
+        return compute(stage.from_defaults(**rekeyed))
+    compute_name = getattr(compute, "__name__", type(compute).__name__)
+    raise TypeError(
+        f"{compute_name}() expected an Inputs class with from_defaults() "
+        "or stage_from_defaults(), not leaf keywords"
+    )
 
 
 def input_kwargs_for_compute(
@@ -390,6 +417,7 @@ def compute_outputs_for_writes(
     excel_writes: Mapping[str, Any],
     input_series: Sequence[Mapping[str, Any]],
     output_specs: tuple[OutputCellSpec, ...],
+    prepare_kwargs: Callable[[dict[str, object]], Mapping[str, object]] | None = None,
 ) -> dict[str, Any]:
     """Call each unique ``compute_*`` with binding-mapped kwargs; zip results."""
     series_inputs = series_inputs_from_excel_writes(input_series, excel_writes)
@@ -408,6 +436,8 @@ def compute_outputs_for_writes(
             inputs=series_inputs,
             input_series=shocked_series,
         )
+        if prepare_kwargs is not None:
+            kwargs = dict(prepare_kwargs(kwargs))
         if list(inspect.signature(function).parameters) == ["inputs"]:
             raw = call_compute(api, function, kwargs)
         else:

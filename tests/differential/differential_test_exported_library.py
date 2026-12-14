@@ -961,11 +961,38 @@ from .binding_adapter import (
     expressible_input_cells as bound_expressible_input_cells,
 )
 from .lic_dsf_scenario_matrix import (
+    CURRENT_ACCOUNT_INPUT_ID,
     build_scenarios,
     inputs_for_excel,
     output_cell_labels,
+    projection_axis_shift,
 )
 from .output_specs import specs_covering_addresses
+
+
+def shift_projection_axis_kwargs(
+    data: ModuleType,
+    shift: int,
+    kwargs: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Move current-account year labels by ``shift`` years.
+
+    Header formulas follow the first projection year; staged ``Inputs`` align
+    the remaining dynamic Stage-2 series onto the shifted axis.
+    """
+    if shift == 0 or CURRENT_ACCOUNT_INPUT_ID not in kwargs:
+        return dict(kwargs)
+    tensor = importlib.import_module(f"{data.__name__.rsplit('.', 1)[0]}.tensor")
+    current = kwargs[CURRENT_ACCOUNT_INPUT_ID]
+    keys = current.domain.axis("TIME_PERIOD").keys
+    shifted_keys = tuple(int(key) + shift for key in keys)
+    shifted = tensor.relabel_series(
+        current,
+        TIME_PERIOD=tensor.Axis("TIME_PERIOD", shifted_keys, int),
+    )
+    updated = dict(kwargs)
+    updated[CURRENT_ACCOUNT_INPUT_ID] = shifted
+    return updated
 
 
 def mvp_outputs_for_scenario(api: ModuleType, scenario: Scenario) -> dict[str, Any]:
@@ -977,12 +1004,18 @@ def mvp_outputs_for_scenario(api: ModuleType, scenario: Scenario) -> dict[str, A
     )
     package = api.__name__.rsplit(".", 1)[0]
     data = importlib.import_module(f"{package}.data")
+    shift = projection_axis_shift(scenario)
+
+    def prepare_kwargs(kwargs: dict[str, object]) -> dict[str, Any]:
+        return shift_projection_axis_kwargs(data, shift, kwargs)
+
     return compute_outputs_for_writes(
         api,
         data,
         excel_writes=inputs_for_excel(scenario),
         input_series=input_series,
         output_specs=specs,
+        prepare_kwargs=prepare_kwargs if shift else None,
     )
 
 

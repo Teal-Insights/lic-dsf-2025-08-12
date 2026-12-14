@@ -6,14 +6,14 @@ bread-crumbs: false
 
 Chart Data publishes three rating blocks: **external DSA**, **fiscal (total public debt)**, and the **overall** combination. Each block has a text signal, a numeric companion, and (for external and fiscal) baseline/shock breach flags.
 
-`Model.from_defaults()` binds every Input 1–8 leaf from the shipped Ghana snapshot and evaluates Chart Data cells on demand. That is the Excel action “open the template and read the rating block,” without opening Excel.
+`Model.stage_from_defaults().from_defaults()` binds every Input 1–8 leaf from the shipped Ghana snapshot and evaluates Chart Data cells on demand. That is the Excel action “open the template and read the rating block,” without opening Excel.
 
 ```{python}
 import pandas as pd
 
 from lic_dsf_2025_08_12 import Model, api
 
-case = Model.from_defaults()
+case = Model.stage_from_defaults().from_defaults()
 pd.DataFrame(
     [
         ["External", case.external_dsa_risk_rating_signal],
@@ -37,11 +37,11 @@ pd.DataFrame(
 ).style.hide(axis="index")
 ```
 
-Each published cell also has a `compute_*` function. The function takes one input bundle — the leaves of that cell — built with `from_defaults()`:
+Each published cell also has a `compute_*` function. The function takes one input bundle — the leaves of that cell. `stage_from_defaults()` binds the projection vintage; `from_defaults()` fills the rest from the snapshot:
 
 ```{python}
 api.compute_external_dsa_risk_rating_signal(
-    api.ExternalDsaRiskRatingSignalInputs.from_defaults()
+    api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults().from_defaults()
 )
 ```
 

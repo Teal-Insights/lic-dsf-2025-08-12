@@ -1,27 +1,19 @@
 """Read generated input leaves from a populated workbook of this vintage.
 
-Generated packages copy this module so `Model.from_workbook` can bind
-input-direction cells through authored provenance without an Excel process.
-Constants stay on the codegen snapshot in `data`.
+Generated packages copy this module so `Model.from_workbook` and
+`{Output}Inputs.from_workbook` can bind input-direction cells through authored
+provenance without an Excel process. Constants stay on the codegen snapshot in
+`data`. Dynamic axis labels are evaluated in Python from Stage-1 inputs rather
+than scraped from cached workbook header XML.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .tensor import (
-    UNSET,
-    AxisError,
-    Coordinate,
-    Domain,
-    SchemaError,
-    Series,
-    Tensor,
-    label_axis,
-    relabel_series,
-)
+from .tensor import UNSET, Coordinate, SeriesSpec
 
 
 def split_cell_address(address: str) -> tuple[str, str]:
@@ -87,22 +79,11 @@ def _read_override_value(cell: Any) -> object:
     return cell.value
 
 
-def _axis_probe(axis: Any) -> Tensor[Any]:
-    return Tensor(Domain.product(axis), tuple(axis.keys))
-
-
-def _snapshot_cells(binding: object) -> Mapping[Coordinate, str]:
-    """Materialize authored cells, binding runtime templates to snapshot axes."""
+def _cells_mapping(binding: object) -> Mapping[Coordinate, str]:
     cells = getattr(binding, "cells", None)
-    if cells is None:
-        raise TypeError(f"{binding!r} has no cells provenance")
-    bind = getattr(cells, "bind", None)
-    if bind is None:
-        return cells
-    domain = getattr(binding, "domain", None)
-    if domain is None:
-        raise TypeError(f"{binding!r} has no domain for snapshot cell bind")
-    return bind(**{axis.name: _axis_probe(axis) for axis in domain.axes})
+    if not isinstance(cells, Mapping):
+        raise TypeError(f"expected cell provenance mapping, received {cells!r}")
+    return cells
 
 
 def _scalar_address(cells: object) -> str:
@@ -113,69 +94,34 @@ def _scalar_address(cells: object) -> str:
     raise TypeError(f"expected scalar cell provenance, received {cells!r}")
 
 
-def _coerce_label(value: object, key_type: type, address: str, axis_name: str) -> object:
-    """Return a cached header as `key_type`, or fail when the cache is missing."""
-    if value is None or (isinstance(value, str) and (not value.strip() or value.startswith("="))):
-        raise SchemaError(f"axis {axis_name!r}: header cell {address} has no cached value")
-    if key_type is int and isinstance(value, float) and value.is_integer():
-        value = int(value)
-    if type(value) is not key_type:
-        raise SchemaError(
-            f"axis {axis_name!r}: header cell {address} label {value!r} must be {key_type.__name__}"
-        )
-    return value
-
-
-def _label_axis_from_cache(
-    book: Any, axis_name: str, key_type: type[str] | type[int], addresses: tuple[str, ...]
-) -> Any:
-    labels = [
-        _coerce_label(_read_cell(book, address), key_type, address, axis_name)
-        for address in addresses
-    ]
-    try:
-        return label_axis(axis_name, labels, key_type)
-    except AxisError as exc:
-        raise SchemaError(str(exc)) from exc
-
-
-def _relabel_from_cache(book: Any, name: str, data_module: object, series: object) -> object:
-    """Key `series` by cached formula headers, leaving literal headers in place."""
-    if not isinstance(series, Series):
-        return series
-    spec = getattr(data_module, "LABEL_CELLS", {}).get(name)
-    if not spec:
-        return series
-    axes = {axis.name: axis for axis in series.domain.axes}
-    replacements = {}
-    for axis_name, addresses in spec.items():
-        axis = axes.get(axis_name)
-        if axis is None:
-            raise SchemaError(f"{name}: label cells name unknown axis {axis_name!r}")
-        if len(addresses) != len(axis.keys):
-            raise SchemaError(
-                f"{name}: axis {axis_name!r} has {len(addresses)} header cells "
-                f"for {len(axis.keys)} keys"
-            )
-        replacements[axis_name] = _label_axis_from_cache(
-            book, axis.name, axis.key_type, tuple(addresses)
-        )
-    return relabel_series(series, **replacements)
-
-
-def _read_series(book: Any, name: str, data_module: object) -> object:
+def _read_series(
+    book: Any,
+    name: str,
+    data_module: object,
+    spec: SeriesSpec[Any] | None = None,
+) -> object:
+    if spec is not None:
+        records = [
+            (coord, _read_cell(book, address)) for coord, address in _cells_mapping(spec).items()
+        ]
+        return spec.with_records(records)
     default = getattr(data_module, f"{name.upper()}_DEFAULT")
     with_records = getattr(default, "with_records", None)
     if with_records is None:
         cells = getattr(data_module, f"{name.upper()}_CELLS")
         return _read_cell(book, _scalar_address(cells))
     records = [
-        (coord, _read_cell(book, address)) for coord, address in _snapshot_cells(default).items()
+        (coord, _read_cell(book, address)) for coord, address in _cells_mapping(default).items()
     ]
-    return _relabel_from_cache(book, name, data_module, with_records(records))
+    return with_records(records)
 
 
-def _read_override(book: Any, name: str, data_module: object, value_book: Any) -> object:
+def _read_override(
+    book: Any,
+    name: str,
+    data_module: object,
+    spec: SeriesSpec[Any] | None = None,
+) -> object:
     """Read one override series from the cells that still hold formulas.
 
     A cell that still stores a formula contributes `UNSET`, so evaluation keeps
@@ -183,12 +129,12 @@ def _read_override(book: Any, name: str, data_module: object, value_book: Any) -
     including a blank, displaces that formula. When every cell is still a
     formula, the whole series is `UNSET`.
     """
-    binding = getattr(data_module, name.upper(), None)
+    binding: object = spec if spec is not None else getattr(data_module, name.upper(), None)
     with_records = getattr(binding, "with_records", None)
     if with_records is not None and getattr(binding, "cells", None) is not None:
         saw_literal = False
         records: list[tuple[Coordinate, object]] = []
-        for coord, address in _snapshot_cells(binding).items():
+        for coord, address in _cells_mapping(binding).items():
             value = _read_override_value(_worksheet_cell(book, address))
             if value is UNSET:
                 records.append((coord, UNSET))
@@ -197,9 +143,30 @@ def _read_override(book: Any, name: str, data_module: object, value_book: Any) -
                 records.append((coord, value))
         if not saw_literal:
             return UNSET
-        return _relabel_from_cache(value_book, name, data_module, with_records(records))
+        return with_records(records)
     cells = getattr(data_module, f"{name.upper()}_CELLS")
     return _read_override_value(_worksheet_cell(book, _scalar_address(cells)))
+
+
+def _read_names(
+    names: Sequence[str],
+    *,
+    value_book: Any,
+    formula_book: Any,
+    data_module: object,
+    overrides: set[str],
+    spec_map: Mapping[str, SeriesSpec[Any]],
+) -> dict[str, object]:
+    values: dict[str, object] = {}
+    for name in names:
+        spec = spec_map.get(name)
+        if name in overrides:
+            assert formula_book is not None
+            values[name] = _read_override(formula_book, name, data_module, spec=spec)
+        else:
+            assert value_book is not None
+            values[name] = _read_series(value_book, name, data_module, spec=spec)
+    return values
 
 
 def read_bound_inputs(
@@ -207,34 +174,24 @@ def read_bound_inputs(
     names: Sequence[str],
     data_module: object,
     override_names: Sequence[str] = (),
+    specs: Mapping[str, SeriesSpec[Any]] | None = None,
 ) -> dict[str, object]:
     """Read named input-direction cells from `workbook`.
 
     Only `names` are bound. Constant series stay on `data_module`. Extra sheets
-    and unbound cells are ignored. Values are cached workbook cells. Generated
-    constructors translate `input.value_map` needles to public keys before
-    validation. This is not Excel F9 parity: formula engine sheets are not
-    re-read.
-
-    `override_names` are `input.mode: override` series. Those cells are read
-    from the stored formula, not the cached calculated value. A remaining
-    formula leaves that coordinate unset. A literal displaces the template
-    formula.
-
-    When a `column_header` or `row_label` cell is a formula, its cached value
-    in `workbook` becomes that axis key. Provenance stays positional: the same
-    column or row keeps the same observation. Literal headers keep the export
-    snapshot keys. A missing cache, a repeated label, or a label of the wrong
-    type fails closed. Formula engine sheets are not evaluated.
+    and unbound cells are ignored. When `specs` provides a concrete Stage-1
+    `SeriesSpec` for an input, its materialized provenance and domain are used
+    directly without reading cached formula headers from the workbook.
 
     Args:
         workbook: Path to a populated workbook of this export vintage.
         names: Input series ids to bind.
         data_module: Generated `data` module exposing `*_DEFAULT` and `*_CELLS`.
         override_names: Input ids whose cells may still be template formulas.
+        specs: Optional Stage-1 materialized `SeriesSpec`s keyed by series id.
 
     Returns:
-        Mapping from series id to a scalar, tensor, or `UNSET` for `Model.__init__`.
+        Mapping from series id to a scalar, tensor, or `UNSET`.
 
     Raises:
         KeyError: A bound input address names a sheet that is not in `workbook`.
@@ -244,21 +201,113 @@ def read_bound_inputs(
     path = Path(workbook)
     keep_vba = path.suffix.lower() == ".xlsm"
     overrides = set(override_names)
-    value_book = load_workbook(path, data_only=True, keep_vba=keep_vba)
-    formula_book = None
+    spec_map = specs or {}
+    needs_values = any(name not in overrides for name in names)
+    needs_formulas = any(name in overrides for name in names)
+    value_book = load_workbook(path, data_only=True, keep_vba=keep_vba) if needs_values else None
+    formula_book = (
+        load_workbook(path, data_only=False, keep_vba=keep_vba) if needs_formulas else None
+    )
     try:
-        if overrides:
-            formula_book = load_workbook(path, data_only=False, keep_vba=keep_vba)
-        values: dict[str, object] = {}
-        for name in names:
-            if name in overrides:
-                if formula_book is None:
-                    raise RuntimeError(f"override input {name} requires the formula workbook")
-                values[name] = _read_override(formula_book, name, data_module, value_book)
-            else:
-                values[name] = _read_series(value_book, name, data_module)
-        return values
+        return _read_names(
+            names,
+            value_book=value_book,
+            formula_book=formula_book,
+            data_module=data_module,
+            overrides=overrides,
+            spec_map=spec_map,
+        )
     finally:
-        value_book.close()
+        if value_book is not None:
+            value_book.close()
+        if formula_book is not None:
+            formula_book.close()
+
+
+def read_staged_inputs(
+    workbook: Path | str,
+    stage1_names: Sequence[str],
+    stage2_names: Sequence[str],
+    stage_fn: Callable[[Mapping[str, Any]], Any],
+    data_module: object,
+    *,
+    override_names: Sequence[str] = (),
+    overrides: Mapping[str, object] | None = None,
+    translate: Callable[[str, object], object] | None = None,
+) -> tuple[Any, dict[str, object]]:
+    """Read Stage-1 and Stage-2 inputs in a single workbook open pass.
+
+    Opens `workbook` once per needed mode (`data_only=True` for regular inputs,
+    `data_only=False` for overrides), evaluates Stage 1 in Python via
+    `stage_fn`, and reads Stage-2 cells using the materialized Stage-1 specs.
+
+    Args:
+        workbook: Path to a populated workbook of this export vintage.
+        stage1_names: Stage-1 input series ids.
+        stage2_names: Stage-2 input series ids.
+        stage_fn: Callable taking Stage-1 values and returning a Stage object
+            exposing `_spec_map`.
+        data_module: Generated `data` module exposing `*_DEFAULT` and `*_CELLS`.
+        override_names: Input ids whose cells may still be template formulas.
+        overrides: Optional keyword overrides across Stage-1 and Stage-2 inputs.
+        translate: Optional value-map translator applied to raw workbook values
+            before caller overrides.
+
+    Returns:
+        `(stage, stage2_values)` ready for `stage.bind(**stage2_values)`.
+
+    Raises:
+        TypeError: `overrides` contains an unknown input name.
+        KeyError: A bound input address names a sheet that is not in `workbook`.
+    """
+    from fastpyxl import load_workbook
+
+    all_names = (*stage1_names, *stage2_names)
+    override_map = dict(overrides or {})
+    unknown = override_map.keys() - set(all_names)
+    if unknown:
+        raise TypeError(f"unknown inputs: {sorted(unknown)}")
+    s1_set = set(stage1_names)
+    s1_overrides = {k: v for k, v in override_map.items() if k in s1_set}
+    s2_overrides = {k: v for k, v in override_map.items() if k not in s1_set}
+
+    path = Path(workbook)
+    keep_vba = path.suffix.lower() == ".xlsm"
+    ovr_set = set(override_names)
+    needs_values = any(name not in ovr_set for name in all_names)
+    needs_formulas = any(name in ovr_set for name in all_names)
+    value_book = load_workbook(path, data_only=True, keep_vba=keep_vba) if needs_values else None
+    formula_book = (
+        load_workbook(path, data_only=False, keep_vba=keep_vba) if needs_formulas else None
+    )
+    try:
+        s1_values: dict[str, Any] = _read_names(
+            stage1_names,
+            value_book=value_book,
+            formula_book=formula_book,
+            data_module=data_module,
+            overrides=ovr_set,
+            spec_map={},
+        )
+        if translate is not None:
+            s1_values = {k: translate(k, v) for k, v in s1_values.items()}
+        s1_values.update(s1_overrides)
+        stage = stage_fn(s1_values)
+        concrete_specs = {k: v for k, v in stage._spec_map.items() if v is not None}
+        s2_values: dict[str, Any] = _read_names(
+            stage2_names,
+            value_book=value_book,
+            formula_book=formula_book,
+            data_module=data_module,
+            overrides=ovr_set,
+            spec_map=concrete_specs,
+        )
+        if translate is not None:
+            s2_values = {k: translate(k, v) for k, v in s2_values.items()}
+        s2_values.update(s2_overrides)
+        return stage, s2_values
+    finally:
+        if value_book is not None:
+            value_book.close()
         if formula_book is not None:
             formula_book.close()

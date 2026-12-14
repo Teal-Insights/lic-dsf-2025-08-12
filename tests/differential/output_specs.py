@@ -187,15 +187,27 @@ def _named_series_value(result: object, spec: OutputCellSpec) -> Any:
         raise LookupError(f"{spec.compute} has no value for {dict(spec.keys)}") from exc
 
 
+def _coords_by_address(result: object) -> dict[str, tuple[Any, ...]] | None:
+    """Map normalized Excel cell addresses to runtime coordinates when available."""
+    cells = getattr(result, "cells", None)
+    items = getattr(cells, "items", None)
+    if not callable(items):
+        return None
+    return {normalize_key(str(address)): coord for coord, address in items()}
+
+
 def outputs_from_sequences(
     specs: tuple[OutputCellSpec, ...],
     values_by_compute: Mapping[str, object],
 ) -> dict[str, Any]:
     """Zip inverted-tree ``compute_*`` results onto specs.
 
-    Sequence returns stay in catalog order. Named-axis series are read by
-    spec keys. Fail closed when a compute is missing, a sequence length does
-    not match the spec count, or a series lacks a requested coordinate.
+    Sequence returns stay in catalog order. Named-axis series are matched by
+    cell provenance (``raw.cells``) when available so dynamic runtime axis
+    relabeling still aligns to the Excel cell under test, falling back to
+    ``spec.keys``. Fail closed when a compute is missing, a sequence length
+    does not match the spec count, or a series lacks a requested cell or
+    coordinate.
     """
     grouped: dict[str, list[OutputCellSpec]] = {}
     for spec in specs:
@@ -207,6 +219,24 @@ def outputs_from_sequences(
         except KeyError as exc:
             raise LookupError(f"no values returned for {compute}") from exc
         if _is_named_series(raw):
+            by_address = _coords_by_address(raw)
+            if by_address is not None:
+                getitem = getattr(raw, "__getitem__", None)
+                if not callable(getitem):
+                    raise TypeError(
+                        f"{compute} named series has no coordinate lookup, "
+                        f"got {type(raw)!r}"
+                    )
+                for spec in compute_specs:
+                    address_key = normalize_key(spec.address)
+                    if address_key not in by_address:
+                        raise LookupError(
+                            f"{spec.compute} has no cell for address {spec.address!r}"
+                        )
+                    coord = by_address[address_key]
+                    key: Any = coord[0] if len(coord) == 1 else coord
+                    outputs[spec.label] = getitem(key)
+                continue
             for spec in compute_specs:
                 outputs[spec.label] = _named_series_value(raw, spec)
             continue

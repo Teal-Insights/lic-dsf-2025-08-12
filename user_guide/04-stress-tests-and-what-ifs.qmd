@@ -9,7 +9,7 @@ The LIC-DSF rating is a statement about the baseline **and** the stress envelope
 ```{python}
 import pandas as pd
 
-from lic_dsf_2025_08_12 import api, data
+from lic_dsf_2025_08_12 import api
 ```
 
 ## Which tailored tests apply?
@@ -28,7 +28,7 @@ pd.DataFrame(
         [
             "Commodity price",
             api.compute_tailored_stress_commodity_price_applicable(
-                api.TailoredStressCommodityPriceApplicableInputs.from_defaults()
+                api.TailoredStressCommodityPriceApplicableInputs.stage_from_defaults().from_defaults()
             ),
         ],
         [
@@ -42,10 +42,14 @@ pd.DataFrame(
 ).style.hide(axis="index")
 ```
 
-For the shipped Ghana case, natural disaster is **off** (`0`) and both commodity-price and market-financing tests are **on** (`1`). Input 6 commodity-group ticks in the snapshot mark precious metals and other agricultural commodities as relevant:
+For the shipped Ghana case, natural disaster is **off** (`0`) and both commodity-price and market-financing tests are **on** (`1`). Input 6 commodity-group ticks in the snapshot mark precious metals and other agricultural commodities as relevant. Read those ticks from the described field's `default` after staging, so the commodity axis and Input 6 cells stay attached:
 
 ```{python}
-relevant = data.INPUT6_COMMODITY_GROUP_RELEVANT_DEFAULT
+relevant = (
+    api.TailoredStressCommodityPriceApplicableInputs.stage_from_defaults()
+    .describe()["input6_commodity_group_relevant"]
+    .default
+)
 pd.DataFrame(
     [
         [group, relevant.sel(COMMODITY=group)]
@@ -65,7 +69,7 @@ api.compute_tailored_stress_market_financing_applicable(
 )
 ```
 
-Standardized tests (B1 real GDP, B2 primary balance, B3 exports, B4 other flows, B5 depreciation, B6 combination) stay available. Their size mode and interaction switch are `input6_standard_size_threshold_mode` (`New` in the snapshot) and `input6_standard_interactions` (`On`). The optional B1–B3 sizes on `Input 6(optional)-Standard Test` default to **1.0** standard deviation (`input6_standard_b1_real_gdp_growth_size_of_real_gdp_growth_shock_of_standard_deviations` and its B2/B3 siblings).
+The flag drops to `0.0`. Standardized tests (B1 real GDP, B2 primary balance, B3 exports, B4 other flows, B5 depreciation, B6 combination) stay available. Their size mode and interaction switch are `input6_standard_size_threshold_mode` (`New` in the snapshot) and `input6_standard_interactions` (`On`). The optional B1–B3 sizes on `Input 6(optional)-Standard Test` default to **1.0** standard deviation (`input6_standard_b1_real_gdp_growth_size_of_real_gdp_growth_shock_of_standard_deviations` and its B2/B3 siblings).
 
 ## One-assumption shocks
 
@@ -74,7 +78,9 @@ The functions below each change a single Input 1 / Input 6 scalar and recompute 
 ```{python}
 def external_rating(**overrides):
     return api.compute_external_dsa_risk_rating_signal(
-        api.ExternalDsaRiskRatingSignalInputs.from_defaults(**overrides)
+        api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults().from_defaults(
+            **overrides
+        )
     )
 
 
@@ -104,9 +110,11 @@ The public customized sheet is included in the snapshot (`customized_public_incl
 `customized_public_delta` is `INDICATOR` × `TIME_PERIOD`. Build the override from the described field's `default` so the axes and cell provenance stay attached. Indicators include revenue and grants, primary expenditure, real GDP growth, inflation, the exchange rate, and exports. To enter a one-year growth shock in 2025:
 
 ```{python}
-delta = api.ChartPvDebtGdpRatioCustomAlternativeScenarioInputs.describe()[
-    "customized_public_delta"
-].default
+delta = (
+    api.ChartPvDebtGdpRatioCustomAlternativeScenarioInputs.stage_from_defaults()
+    .describe()["customized_public_delta"]
+    .default
+)
 pd.DataFrame({"Indicator": list(delta.domain.axes[0].keys)}).style.hide(axis="index")
 
 growth = "Real GDP growth (in percent)"
@@ -117,13 +125,13 @@ shocked = delta.with_records(
 shocked.sel(INDICATOR=growth, TIME_PERIOD=2025)
 ```
 
-Pass `shocked` as `customized_public_delta` (and keep `customized_public_include_scenario="Yes"`) into `ChartPvDebtGdpRatioCustomAlternativeScenarioInputs.from_defaults` or any rating bundle that accepts the customized-public fields.
+The 2025 growth delta is **-2.0** percentage points; every other indicator-year cell is still the template zero. Pass `shocked` as `customized_public_delta` (and keep `customized_public_include_scenario="Yes"`) into `ChartPvDebtGdpRatioCustomAlternativeScenarioInputs.stage_from_defaults().from_defaults(...)` or any rating bundle that accepts the customized-public fields.
 
 ## A working sequence
 
-1. Load `from_defaults()` for the function you need (or `Model.from_defaults()` when you want several cells).
+1. Load `stage_from_defaults().from_defaults()` for the function you need (or `Model.stage_from_defaults().from_defaults()` when you want several cells). One-field bundles such as natural-disaster applicability skip staging and use `from_defaults()` alone.
 2. Confirm tailored-test flags for the country.
-3. Replace Input 3–5 series that differ from the template.
+3. Replace Input 3–5 series that differ from the template, rebuilding them from `describe()` defaults with `with_records` / `with_values`.
 4. Compute the three ratings and the breach / MX scalars.
 5. Pull the Chart Data paths you will plot in the write-up.
 6. Re-run steps 4–5 under one-assumption shocks (discount rate, debt definition, tailored on/off, REER, A2 deltas).

@@ -508,7 +508,7 @@ wheels = [
 
 [[package]]
 name = "excel-grapher"
-version = "24.1.17"
+version = "25.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastpyxl" },
@@ -516,9 +516,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "ruamel-yaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/1a/709f9e2d9e656d28b2c465a78f3e7f49d3e26d88cfcf1a7f4ad07f092f5e/excel_grapher-24.1.17.tar.gz", hash = "sha256:3cc48f03696f141a384a28e856e29b8d110a27ebc2a5d1b8c0213ceedd32ac38", size = 6455522, upload-time = "2026-11-09T11:22:28.539Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/81/47/98470ce363eeaff0cb5a884cb7beac168c3b5fa22c2ac744ef828c947c32/excel_grapher-25.0.1.tar.gz", hash = "sha256:340cbf849eb2bb2e75368c71e7a55a0e6e76038cdc7a73ec51c7a409344251d3", size = 6501179, upload-time = "2026-12-14T15:24:11.476Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/dc/65c453dcee440d3dd6ccbfc66f9b8913a8387a1315e06ca650fcb050bb4b/excel_grapher-24.1.17-py3-none-any.whl", hash = "sha256:525ca7be975b2e77d7f2fd2dabc889a9292cf3d7e0340a527aee010ccef30fe8", size = 707454, upload-time = "2026-11-09T11:22:26.67Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/1b/604a06aab3b16c5d46eb5eedc8e5ce32eaf3177e0424d41baa2023465575/excel_grapher-25.0.1-py3-none-any.whl", hash = "sha256:f65e100856ba0ebf33122ff1b12879de1b6fdc9edce7615d635c65b4cdf34a64", size = 732535, upload-time = "2026-12-14T15:24:09.78Z" },
 ]
 
 [package.optional-dependencies]
@@ -1230,7 +1230,7 @@ dev = [
     { name = "polars" },
     { name = "quarto", specifier = ">=0.1.0" },
 ]
-validation = [{ name = "excel-grapher", extras = ["fast"], specifier = ">=24.1.17" }]
+validation = [{ name = "excel-grapher", extras = ["fast"], specifier = ">=25.0.1" }]
 
 [[package]]
 name = "markupsafe"

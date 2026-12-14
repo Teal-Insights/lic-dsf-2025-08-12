@@ -12,7 +12,8 @@ package matched the extraction graph for the configured scenario sweep.
 
 ## Re-run from the extraction repository
 
-The test compares `compute_*` results (via `{Output}Inputs.from_defaults(...)`)
+The test compares `compute_*` results (via `{Output}Inputs.from_defaults(...)`
+or two-stage `{Output}Inputs.stage_from_defaults(...).from_defaults(...)`)
 to FormulaEvaluator. It does not drive Microsoft Excel.
 
 ```pwsh

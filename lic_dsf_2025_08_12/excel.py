@@ -63,6 +63,7 @@ class _NamedTensor(Protocol):
     def with_values(self, values: Sequence[Any], /) -> Any:
         ...
 _PLAIN_SCALAR_TYPES = frozenset({bool, int, float, str, type(None)})
+_SUBSTITUTE_ALL = object()
 
 def _apply_cmp(op: str, cmp: int) -> bool:
     if op == '=':
@@ -1070,6 +1071,32 @@ def concat_scalars(left: CellValue, right: CellValue) -> str:
 def _concat_scalars(left: CellValue, right: CellValue) -> str:
     return concat_scalars(left, right)
 
+def concatenate_cells(*args: CellValue) -> str | CoreXlError:
+    """Concatenate text values."""
+    parts: list[str] = []
+    for a in args:
+        if isinstance(a, CoreXlError):
+            return a
+        scalar = as_scalar(a)
+        if isinstance(scalar, CoreXlError):
+            return scalar
+        parts.append(to_string(cast(CellValue, scalar)))
+    return ''.join(parts)
+
+def len_text(text: CellValue) -> int | CoreXlError:
+    """Return the character length of text (Excel `LEN`)."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    return len(to_string(cast(CellValue, scalar)))
+
+def lower_text(text: CellValue) -> str | CoreXlError:
+    """Return lowercase text."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    return to_string(cast(CellValue, scalar)).lower()
+
 def map_compare(op: str, left: object, right: object) -> object:
     """Element-wise comparison over scalar or broadcast array operands."""
     pair = _broadcast_grids(left, right)
@@ -1129,6 +1156,14 @@ def reference_concat_array(arr_left: Any, arr_right: Any) -> Any:
     for indices in np.ndindex(arr_left.shape):
         result[indices] = concat_scalars(arr_left[indices], arr_right[indices])
     return result
+
+def trim_text(text: CellValue) -> str | CoreXlError:
+    """Remove leading, trailing, and repeated ASCII spaces (Excel `TRIM`)."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    s = to_string(cast(CellValue, scalar))
+    return ' '.join((part for part in s.split(' ') if part))
 
 def try_coerce_string_to_float(text: str) -> float | None:
     """Parse one Excel numeric string; empty/whitespace text fails (`None`)."""
@@ -1614,6 +1649,24 @@ def max_cells(*args: CellValue) -> float | CoreXlError:
         return 0.0
     return current
 
+def mid_chars(text: CellValue, start_num: CellValue, num_chars: CellValue) -> str | CoreXlError:
+    """Return characters from the middle of text."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    s = to_string(cast(CellValue, scalar))
+    start = to_number(start_num)
+    if isinstance(start, CoreXlError):
+        return start
+    num = to_number(num_chars)
+    if isinstance(num, CoreXlError):
+        return num
+    start_idx = int(start) - 1
+    chars = int(num)
+    if start_idx < 0 or chars < 0:
+        return CoreXlError.VALUE
+    return s[start_idx:start_idx + chars]
+
 def min_cells(*args: CellValue) -> float | CoreXlError:
     """Return the minimum of numeric cells."""
     found = False
@@ -1775,6 +1828,22 @@ def reference_arithmetic_array(op: str, arr_left: Any, arr_right: Any) -> Any | 
         result[indices] = apply_arithmetic(op, ln, rn)
     return result
 
+def right_chars(text: CellValue, num_chars: CellValue=1) -> str | CoreXlError:
+    """Return the rightmost characters of text."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    s = to_string(cast(CellValue, scalar))
+    n = to_number(num_chars)
+    if isinstance(n, CoreXlError):
+        return n
+    chars = int(n)
+    if chars < 0:
+        return CoreXlError.VALUE
+    if chars == 0:
+        return ''
+    return s[-chars:]
+
 def round_number(number: CellValue, num_digits: CellValue) -> float | CoreXlError:
     """Round a number to the given number of digits (Excel `ROUND`).
 
@@ -1815,6 +1884,41 @@ def stdev_cells(*args: CellValue) -> float | CoreXlError:
     mean = sum(nums) / len(nums)
     variance = sum(((x - mean) ** 2 for x in nums)) / (len(nums) - 1)
     return float(variance ** 0.5)
+
+def substitute_text(text: CellValue, old_text: CellValue, new_text: CellValue, instance_num: object=_SUBSTITUTE_ALL) -> str | CoreXlError:
+    """Replace occurrences of `old_text` with `new_text` (Excel `SUBSTITUTE`)."""
+    text_scalar = as_scalar(text)
+    if isinstance(text_scalar, CoreXlError):
+        return text_scalar
+    old_scalar = as_scalar(old_text)
+    if isinstance(old_scalar, CoreXlError):
+        return old_scalar
+    new_scalar = as_scalar(new_text)
+    if isinstance(new_scalar, CoreXlError):
+        return new_scalar
+    s = to_string(cast(CellValue, text_scalar))
+    old_str = to_string(cast(CellValue, old_scalar))
+    new_str = to_string(cast(CellValue, new_scalar))
+    if instance_num is _SUBSTITUTE_ALL:
+        if old_str == '':
+            return s
+        return s.replace(old_str, new_str)
+    inst_num = to_number(cast(CellValue, instance_num))
+    if isinstance(inst_num, CoreXlError):
+        return inst_num
+    occurrence = int(inst_num)
+    if occurrence < 1:
+        return CoreXlError.VALUE
+    if old_str == '':
+        return s
+    start = 0
+    for _ in range(occurrence):
+        pos = s.find(old_str, start)
+        if pos == -1:
+            return s
+        start = pos + len(old_str)
+    pos = start - len(old_str)
+    return s[:pos] + new_str + s[start:]
 
 def sum_cells(*args: CellValue) -> float | CoreXlError:
     """Return the sum of numeric cells."""
@@ -1991,6 +2095,13 @@ def _xl_concat(left: FormulaValue, right: FormulaValue) -> FormulaValue:
         return cast(FormulaValue, map_concat(left, right))
     return _concat_scalars(cast(CellValue, left), cast(CellValue, right))
 
+def upper_text(text: CellValue) -> str | CoreXlError:
+    """Return uppercase text."""
+    scalar = as_scalar(text)
+    if isinstance(scalar, CoreXlError):
+        return scalar
+    return to_string(cast(CellValue, scalar)).upper()
+
 def value_from_text(text: CellValue) -> float | CoreXlError:
     """Convert locale-formatted text to a number (Excel VALUE)."""
     parsed = numbervalue_parse(text)
@@ -2032,6 +2143,10 @@ def _core_add(left: FormulaValue, right: FormulaValue) -> FormulaValue:
 
 def _core_concat(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_concat(left, right)
+
+def _shared_concatenate(*args: CellValue) -> str:
+    """Concatenate text values, raising on Excel errors."""
+    return raise_if_sentinel_str(concatenate_cells(*args))
 
 def _shared_count(*args: CellValue) -> int:
     count = 0
@@ -2138,11 +2253,23 @@ def _shared_left(text: CellValue, num_chars: CellValue=1) -> str:
     """Return the leftmost characters of text, raising on Excel errors."""
     return raise_if_sentinel_str(left_chars(text, num_chars))
 
+def _shared_len(text: CellValue) -> int:
+    """Return the character length of text, raising on Excel errors."""
+    return raise_if_sentinel_int(len_text(text))
+
 def _shared_lookup(lookup_value: CellValue, lookup_vector_or_array: CellValue, result_vector: CellValue=None) -> CellValue:
     return _raise_if_error(lookup_cells(lookup_value, lookup_vector_or_array, result_vector))
 
+def _shared_lower(text: CellValue) -> str:
+    """Return lowercase text, raising on Excel errors."""
+    return raise_if_sentinel_str(lower_text(text))
+
 def _core_lt(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_compare('<', left, right)
+
+def _shared_mid(text: CellValue, start_num: CellValue, num_chars: CellValue) -> str:
+    """Return characters from the middle of text, raising on Excel errors."""
+    return raise_if_sentinel_str(mid_chars(text, start_num, num_chars))
 
 def _core_mul(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_arithmetic('*', left, right)
@@ -2171,6 +2298,10 @@ def _shared_rank(number: CellValue, ref: CellValue, order: CellValue=0) -> int:
     """Return the rank of a number in a list, raising on Excel errors."""
     return raise_if_sentinel_int(rank_number(number, ref, order))
 
+def _shared_right(text: CellValue, num_chars: CellValue=1) -> str:
+    """Return the rightmost characters of text, raising on Excel errors."""
+    return raise_if_sentinel_str(right_chars(text, num_chars))
+
 def _shared_round(number: CellValue, num_digits: CellValue) -> float:
     """Round a number, raising on Excel coercion errors."""
     return raise_if_sentinel_float(round_number(number, num_digits))
@@ -2186,9 +2317,25 @@ def _shared_stdev(*args: CellValue) -> float:
 def _core_sub(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_arithmetic('-', left, right)
 
+def _shared_substitute(text: CellValue, old_text: CellValue, new_text: CellValue, *rest: CellValue) -> str:
+    """Replace occurrences of `old_text` with `new_text`, raising on Excel errors."""
+    if not rest:
+        return raise_if_sentinel_str(substitute_text(text, old_text, new_text))
+    if len(rest) == 1:
+        return raise_if_sentinel_str(substitute_text(text, old_text, new_text, rest[0]))
+    return raise_if_sentinel_str(substitute_text(text, old_text, new_text, 0))
+
 def _shared_text(value: CellValue, format_text: CellValue) -> str:
     """Format a value as text, raising on Excel errors."""
     return raise_if_sentinel_str(text_format(value, format_text))
+
+def _shared_trim(text: CellValue) -> str:
+    """Remove leading, trailing, and repeated ASCII spaces, raising on Excel errors."""
+    return raise_if_sentinel_str(trim_text(text))
+
+def _shared_upper(text: CellValue) -> str:
+    """Return uppercase text, raising on Excel errors."""
+    return raise_if_sentinel_str(upper_text(text))
 
 def xlookup_cells(lookup_value: object, lookup_array: object, return_array: object, if_not_found: object=None, match_mode: object=0, search_mode: object=1) -> object:
     """Excel XLOOKUP (exact match; search forward or backward)."""
@@ -2807,6 +2954,46 @@ def xl_text(*args: object) -> object:
 def xl_left(*args: object) -> object:
     """Extract leading text with the shared Excel implementation."""
     return _shared_value(_shared_left, *args)
+
+
+def xl_right(*args: object) -> object:
+    """Extract trailing text with the shared Excel implementation."""
+    return _shared_value(_shared_right, *args)
+
+
+def xl_mid(*args: object) -> object:
+    """Extract a substring with the shared Excel implementation."""
+    return _shared_value(_shared_mid, *args)
+
+
+def xl_concatenate(*args: object) -> object:
+    """Concatenate text values with the shared Excel implementation."""
+    return _shared_value(_shared_concatenate, *args)
+
+
+def xl_lower(*args: object) -> object:
+    """Convert text to lowercase with the shared Excel implementation."""
+    return _shared_value(_shared_lower, *args)
+
+
+def xl_upper(*args: object) -> object:
+    """Convert text to uppercase with the shared Excel implementation."""
+    return _shared_value(_shared_upper, *args)
+
+
+def xl_trim(*args: object) -> object:
+    """Trim leading, trailing, and repeated ASCII spaces with the shared Excel implementation."""
+    return _shared_value(_shared_trim, *args)
+
+
+def xl_len(*args: object) -> object:
+    """Return text character length with the shared Excel implementation."""
+    return _shared_value(_shared_len, *args)
+
+
+def xl_substitute(*args: object) -> object:
+    """Replace substrings with the shared Excel implementation."""
+    return _shared_value(_shared_substitute, *args)
 
 
 def xl_hlookup(*args: object) -> object:
