@@ -16,10 +16,13 @@ import pandas as pd
 from lic_dsf_2025_08_12 import api
 
 print(inspect.signature(api.compute_external_dsa_risk_rating_signal))
-len(api.ExternalDsaRiskRatingSignalInputs.describe())
+{
+    "external": len(api.ExternalDsaRiskRatingSignalInputs.describe()),
+    "overall": len(api.OverallRiskRatingSignalInputs.describe()),
+}
 ```
 
-The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingSignalInputs`. That bundle has **79** leaves; the overall rating needs 91. Each name is the snake_case form of an Input-sheet series (plus a small engine leaf some rating functions also read). Unknown override names fail closed.
+The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingSignalInputs`. That bundle has **120** leaves; the overall rating needs **132**. Each name is a snake_case Input-sheet series, or a classification, blend, residual-financing, or engine leaf the rating also reads. You override the yellow Input cells; the snapshot already fills the rest. Unknown override names fail closed.
 
 `from_workbook(path)` binds the same leaves from a populated workbook of this vintage, then accepts the same overrides.
 
@@ -27,15 +30,17 @@ The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingS
 
 You do not need to guess field names, allowed values, or source cells. Every `*Inputs` bundle has a `describe()` class method. It returns a dictionary from field name to an `InputField` with four things on it: the allowed values (`Literal` choices or `Annotated` bounds, or a plain type when the workbook list is checked at construction), the axes and keys of a series, the template default, and the worksheet cells keyed by coordinate.
 
+Bundles whose year or language axes depend on Stage-1 inputs (`first_projection_year`, `start_working_language`) are two-stage. Call `stage = *Inputs.stage_from_defaults(...)` (or `.stage(...)` with those Stage-1 values), inspect the resolved Stage-2 axes, defaults, and cells with `stage.describe()`, then build the bundle with `stage.from_defaults(...)` (or `stage.bind(...)` when you supply every Stage-2 field yourself). One-field bundles such as natural-disaster applicability skip staging and call `*Inputs.from_defaults(...)` directly.
+
 ```{python}
 fields = api.ExternalDsaRiskRatingSignalInputs.describe()
 ```
 
-Year-labelled Input 3 series stay unresolved on the class until the first projection year is bound — their `default` and `cells` are `None` because the year axis depends on Input 1 `C18`. `stage_from_defaults()` attaches the snapshot vintage (2024). After that, `stage.describe()` has axes, defaults, and source cells for those series:
+Year-labelled Input 3 series stay unresolved on the class until the first projection year is bound — their `default` and `cells` are `None` because the year axis depends on Input 1 `C18`. `stage_from_defaults()` attaches the snapshot vintage (2024). After that, `stage.describe()` lists Stage-2 fields with concrete axes, defaults, and source cells (`first_projection_year` and `start_working_language` stay on the class-level `describe()`):
 
 ```{python}
 unresolved = [name for name, field in fields.items() if not field.resolved]
-print(len(unresolved), "year-labelled series wait on the projection vintage")
+print(len(unresolved), "series wait on Stage-1 axis labels")
 
 stage = api.ExternalDsaRiskRatingSignalInputs.stage_from_defaults()
 staged = stage.describe()
@@ -71,7 +76,7 @@ pd.DataFrame(
 ).style.hide(axis="index")
 ```
 
-Drop the name filter to see all 79 fields. For a single field, read the attributes directly:
+Drop the name filter to see all 120 fields. For a single field, read the attributes directly:
 
 ```{python}
 tailored = fields["input6_tailored_tests_enabled"]

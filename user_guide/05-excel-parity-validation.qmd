@@ -10,7 +10,7 @@ The current reference run is **PASS**: **14,404 / 14,404**
 cell-level comparisons passed at `atol = 1e-06, rtol = 1e-12`.
 
 - Result: **PASS**
-- Generated: `2026-12-14T16:39:15+00:00`
+- Generated: `2026-12-14T23:56:03+00:00`
 - Passed: **14,404**
 - Failed: **0**
 - Pass rate: **100.00%**

@@ -273,7 +273,16 @@ series:
   layout: series
   input: {}
   domain:
-    from_workbook: true
+    enum:
+    - "IDA - small economy"
+    - "IDA - regular"
+    - "IDA - blend"
+    - "IDA - SML"
+    - "IDA - 50Y loans"
+    - "IDA NEW 40-year credits"
+    - "IDA NEW Regular"
+    - "IDA NEW Blend (also enter) -->"
+    - "IDA NEW 60-year credits"
   structure:
     measure:
       concept: OBS_VALUE
@@ -309,6 +318,7 @@ series:
   input: {}
   domain:
     enum:
+    - IDA NEW Blend fixed
     - IDA NEW Blend floating
   structure:
     measure:

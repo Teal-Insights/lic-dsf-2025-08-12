@@ -242,7 +242,11 @@ series:
   sheet: BLEND floating calculations WB
   data_range: '''BLEND floating calculations WB''!L6'
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -260,7 +264,11 @@ series:
   sheet: BLEND floating calculations WB
   data_range: '''BLEND floating calculations WB''!K10:K24'
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3527,7 +3535,11 @@ series:
   sheet: Classification
   data_range: "Classification!R18:AB18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3616,7 +3628,11 @@ series:
   sheet: Classification
   data_range: "Classification!AF18:AP18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3705,7 +3721,11 @@ series:
   sheet: Classification
   data_range: "Classification!AQ18:BA18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3794,7 +3814,11 @@ series:
   sheet: Classification
   data_range: "Classification!BD18:BN18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3883,7 +3907,11 @@ series:
   sheet: Classification
   data_range: "Classification!BO18:BY18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -3972,7 +4000,11 @@ series:
   sheet: Classification
   data_range: "Classification!CB18:CL18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4061,7 +4093,11 @@ series:
   sheet: Classification
   data_range: "Classification!CM18:CW18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4150,7 +4186,11 @@ series:
   sheet: Classification
   data_range: "Classification!CY18:DI18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4315,7 +4355,11 @@ series:
   sheet: Classification
   data_range: "Classification!A18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1
+      max: 9999
   structure:
     measure:
       concept: OBS_VALUE
@@ -4336,7 +4380,79 @@ series:
   sheet: Classification
   data_range: "Classification!B18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - AFG
+    - BDI
+    - BEN
+    - BFA
+    - BGD
+    - BTN
+    - CAF
+    - CIV
+    - CMR
+    - COD
+    - COG
+    - COM
+    - CPV
+    - DJI
+    - DMA
+    - ERI
+    - ETH
+    - FSM
+    - GHA
+    - GIN
+    - GMB
+    - GNB
+    - GRD
+    - GUY
+    - HND
+    - HTI
+    - KEN
+    - KGZ
+    - KHM
+    - KIR
+    - LAO
+    - LBR
+    - LCA
+    - LSO
+    - MDA
+    - MDG
+    - MDV
+    - MHL
+    - MLI
+    - MMR
+    - MOZ
+    - MRT
+    - MWI
+    - NER
+    - NIC
+    - NPL
+    - PNG
+    - RWA
+    - SDN
+    - SEN
+    - SLB
+    - SLE
+    - SOM
+    - SSD
+    - STP
+    - TCD
+    - TGO
+    - TJK
+    - TLS
+    - TON
+    - TUV
+    - TZA
+    - UGA
+    - UZB
+    - VCT
+    - VUT
+    - WSM
+    - YEM
+    - ZMB
+    - ZWE
   structure:
     measure:
       concept: OBS_VALUE
@@ -4357,7 +4473,79 @@ series:
   sheet: Classification
   data_range: "Classification!C18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Afghanistan
+    - Bangladesh
+    - Benin
+    - Bhutan
+    - Burkina Faso
+    - Burundi
+    - Cabo Verde
+    - Cambodia
+    - Cameroon
+    - Central African Republic
+    - Chad
+    - Comoros
+    - Congo, DR
+    - Congo, Republic of
+    - "Cote d'Ivoire"
+    - Djibouti
+    - Dominica
+    - Eritrea
+    - Ethiopia
+    - Gambia, The
+    - Ghana
+    - Grenada
+    - Guinea
+    - "Guinea-Bissau"
+    - Guyana
+    - Haiti
+    - Honduras
+    - Kenya
+    - Kiribati
+    - Kyrgyz Republic
+    - Lao PDR
+    - Lesotho
+    - Liberia
+    - Madagascar
+    - Malawi
+    - Maldives
+    - Mali
+    - Marshall Islands
+    - Mauritania
+    - Micronesia
+    - Moldova
+    - Mozambique
+    - Myanmar
+    - Nepal
+    - Nicaragua
+    - Niger
+    - Papua New Guinea
+    - Rwanda
+    - Samoa
+    - "Sao Tome & Principe"
+    - Senegal
+    - Sierra Leone
+    - Solomon Islands
+    - Somalia
+    - South Sudan
+    - St. Lucia
+    - "St. Vincent & the Grenadines"
+    - Sudan
+    - Tajikistan
+    - Tanzania
+    - "Timor-Leste"
+    - Togo
+    - Tonga
+    - Tuvalu
+    - Uganda
+    - Uzbekistan
+    - Vanuatu
+    - Yemen, Republic of
+    - Zambia
+    - Zimbabwe
   structure:
     measure:
       concept: OBS_VALUE
@@ -4378,7 +4566,12 @@ series:
   sheet: Classification
   data_range: "Classification!E18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - W
+    - M
+    - S
   structure:
     measure:
       concept: OBS_VALUE
@@ -4398,7 +4591,12 @@ series:
   sheet: Classification
   data_range: "Classification!F18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - W
+    - M
+    - S
   structure:
     measure:
       concept: OBS_VALUE
@@ -4418,7 +4616,12 @@ series:
   sheet: Classification
   data_range: "Classification!G18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - W
+    - M
+    - S
   structure:
     measure:
       concept: OBS_VALUE
@@ -4438,7 +4641,12 @@ series:
   sheet: Classification
   data_range: "Classification!H18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - W
+    - M
+    - S
   structure:
     measure:
       concept: OBS_VALUE
@@ -4458,7 +4666,11 @@ series:
   sheet: Classification
   data_range: "Classification!I18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4479,7 +4691,11 @@ series:
   sheet: Classification
   data_range: "Classification!J18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4500,7 +4716,11 @@ series:
   sheet: Classification
   data_range: "Classification!K18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4521,7 +4741,11 @@ series:
   sheet: Classification
   data_range: "Classification!L18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4542,7 +4766,11 @@ series:
   sheet: Classification
   data_range: "Classification!M18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4563,7 +4791,11 @@ series:
   sheet: Classification
   data_range: "Classification!N18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4584,7 +4816,11 @@ series:
   sheet: Classification
   data_range: "Classification!O18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4605,7 +4841,11 @@ series:
   sheet: Classification
   data_range: "Classification!P18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4626,7 +4866,11 @@ series:
   sheet: Classification
   data_range: "Classification!AD18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4647,7 +4891,11 @@ series:
   sheet: Classification
   data_range: "Classification!AE18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4668,7 +4916,11 @@ series:
   sheet: Classification
   data_range: "Classification!BC18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4689,7 +4941,11 @@ series:
   sheet: Classification
   data_range: "Classification!CA18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4798,7 +5054,11 @@ series:
   sheet: Classification
   data_range: "Classification!DK18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4818,7 +5078,12 @@ series:
   sheet: Classification
   data_range: "Classification!DL18"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - W
+    - M
+    - S
   structure:
     measure:
       concept: OBS_VALUE
@@ -4869,7 +5134,11 @@ series:
   sheet: Classification
   data_range: "Classification!DN18:DS18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -4929,7 +5198,11 @@ series:
   sheet: Classification
   data_range: "Classification!DT18:DY18"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
