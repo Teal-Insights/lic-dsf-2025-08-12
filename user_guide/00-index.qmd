@@ -41,7 +41,7 @@ uv add "lic-dsf-2025-08-12 @ git+https://github.com/Teal-Insights/lic-dsf-2025-0
 from lic_dsf_2025_08_12 import api
 ```
 
-The shipped defaults reproduce the template snapshot (country **Ghana**, first projection year **2024**). Each `compute_*` function takes one typed input bundle. A one-field bundle loads with `from_defaults()`. Rating and path functions first bind the projection vintage with `stage_from_defaults()`, then fill Input 1–8 from the snapshot with `from_defaults()`. Before you override a yellow cell, use `inspect.signature` and `*Inputs.describe()` to see the function's argument, each field's allowed values, and the worksheet cell behind it — [Fill the input sheets](user-guide/fill-the-input-sheets.qmd) walks through that.
+The shipped defaults reproduce the template snapshot (country **Ghana**, first projection year **2024**). Each `compute_*` function takes one typed input bundle. A one-field bundle loads with `from_defaults()`. Rating and path functions first bind the projection vintage with `stage_from_defaults()`, then fill Input 1–8 from the snapshot with `from_defaults()`. Before you override a yellow cell, use `inspect.signature`, `*Inputs.describe()`, and — once staged — `stage.describe()` to see the function's argument, each field's allowed values, and the worksheet cell behind it — [Fill the input sheets](user-guide/fill-the-input-sheets.qmd) walks through that.
 
 A one-field bundle is enough to ask whether the natural-disaster tailored test applies:
 

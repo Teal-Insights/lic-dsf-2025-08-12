@@ -122,6 +122,9 @@ series:
   domain:
     enum:
     - SOFR Swap rate
+    - EURIBOR Swap rate
+    - TONA Swap rate
+    - SONIA Swap rate
   structure:
     measure:
       concept: OBS_VALUE

@@ -7688,18 +7688,18 @@ def blend_published_tenor_years(*, blend_sofr_tenor_labels: data.Series[str | No
     return data.BLEND_PUBLISHED_TENOR_YEARS.collect(evaluate(formula, data.BLEND_PUBLISHED_TENOR_YEARS.required))
 
 @publish(data.BLEND_SOFR_QUOTED_RATE.schema, cells=data.BLEND_SOFR_QUOTED_RATE.cells)
-def blend_sofr_quoted_rate(*, blend_interpolation_index: data.Series[int | str | None], blend_sofr_swap_curve: data.Series[float | str | None], blend_published_tenor_years: data.Series[int | str | None]) -> data.Series[float | str | None]:
-    """Interpolate published swap rates onto the SOFR blend grid at each tenor.
+def blend_sofr_quoted_rate(*, blend_interpolation_index: data.Series[int | str | None], blend_sofr_swap_curve: data.BlendSofrSwapCurve, blend_published_tenor_years: data.Series[int | str | None]) -> data.Series[float | str | None]:
+    """Blend published SOFR swap rates onto the interpolation tenor grid.
 
-    Blends the quoted SOFR swap curve into per-tenor quoted rates used by the SOFR blending calculation.
+    Resolves each interpolation tenor's quoted rate by looking up its published-tenor counterpart in the SOFR swap curve.
 
     Args:
-        blend_interpolation_index: data.Series[int | str | None] of lookup indices identifying the interpolation position within the published curve for each tenor.
-        blend_sofr_swap_curve: data.Series[float | str | None] of quoted SOFR swap rates indexed by the published swap curve tenor axis; blanks stay blank.
-        blend_published_tenor_years: data.Series[int | str | None] of published tenor labels (1-30 years) defining the rows of the interpolation lookup; blank years are omitted.
+        blend_interpolation_index: Coordinate-indexed series of interpolation lookup indices (int, str, or blank) identifying the published tenor mapped to each grid tenor.
+        blend_sofr_swap_curve: Typed SOFR swap curve supplying the published quoted rates returned for each matched tenor.
+        blend_published_tenor_years: Coordinate-indexed series of published tenor years (int, str, or blank) matched by the interpolation index; blank years are omitted.
 
     Returns:
-        data.Series[float | str | None] of interpolated quoted SOFR rates aligned to the 1-30 year grid, with the 25-year point taking the looked-up value nudged by 1e-10 and unavailable lookups returned blank.
+        Coordinate-indexed series of blended SOFR quoted rates as floats, with blank or nonnumeric lookups represented by str or None.
     """
     data.BLEND_INTERPOLATION_INDEX.schema.validate(blend_interpolation_index)
     data.BLEND_SOFR_SWAP_CURVE.schema.validate(blend_sofr_swap_curve)
@@ -11469,84 +11469,84 @@ def imported_classification_years(*, classification_cpia_reported_years: data.Se
     return data.IMPORTED_CLASSIFICATION_YEARS.collect((coord, imported_classification_years[coord]) for coord in data.IMPORTED_CLASSIFICATION_YEARS.required)
 
 @publish(data.IMPORTED_CLASSIFICATION_VALUES.schema, cells=data.IMPORTED_CLASSIFICATION_VALUES.cells)
-def imported_classification_values(*, classification_cpia_reported_codes: data.Series[str | None], classification_cpia_reported_years: data.Series[int | str | None], classification_cpia_reported_values: data.Series[float | str | None], classification_growth_reported_codes: data.Series[str | None], classification_growth_reported_years: data.Series[int | str | None], classification_growth_reported_values: data.Series[float | str | None], classification_growth_actual_codes: data.Series[str | None], classification_growth_actual_years: data.Series[int | str | None], classification_growth_actual_values: data.Series[float | str | None], classification_reserves_reported_codes: data.Series[str | None], classification_reserves_reported_years: data.Series[int | str | None], classification_reserves_reported_values: data.Series[float | str | None], classification_reserves_actual_codes: data.Series[str | None], classification_reserves_actual_years: data.Series[int | str | None], classification_reserves_actual_values: data.Series[float | str | None], classification_remittances_reported_codes: data.Series[str | None], classification_remittances_reported_years: data.Series[int | str | None], classification_remittances_reported_values: data.Series[float | str | None], classification_remittances_actual_codes: data.Series[str | None], classification_remittances_actual_years: data.Series[int | str | None], classification_remittances_actual_values: data.Series[float | str | None], classification_world_growth_reported_codes: data.Series[str | None], classification_world_growth_reported_years: data.Series[int | str | None], classification_world_growth_reported_values: data.Series[float | str | None], classification_lookup_year_id_note: str, classification_classification_prior_vintage_header: str, classification_classification_two_vintages_ago_header: str, classification_ci_score_prior_vintage_header: str, classification_ci_score_two_vintages_ago_column_header: str, classification_column_headers: data.Series[str | None], classification_ifs_code: int | str, classification_iso_alpha3: str, classification_country_name: str, classification_classification_final: str, classification_classification_current_vintage: str, classification_classification_previous_vintage: str, classification_classification_final_previous: str, classification_current_ci_score_current_vintage: float | str, classification_current_ci_score_previous_vintage: float | str, classification_current_ci_score_2_vintages_ago: float | str, classification_current_cpia: float | str, classification_current_growth: float | str, classification_current_reserves: float | str, classification_current_remittances: float | str, classification_current_world_growth: float | str, classification_growth_memo_primary: float | str, classification_growth_memo_secondary: float | str, classification_reserves_memo: float | str, classification_remittances_memo: float | str, classification_ci_score_2018_oct_header: str, classification_ci_class_2018_oct_header: str, classification_ci_score_2018_oct_label: str, classification_ci_class_2018_oct_label: str, classification_ci_score_2018_oct: float | str, classification_ci_class_2018_oct: str, classification_ci_components_share_headers: data.Series[str | None], classification_ci_components_share: data.Series[float | str | None], classification_ci_components_contribution_headers: data.Series[str | None], classification_ci_components_contribution: data.Series[float | str | None], data_rem_headers: data.Series[str | None], data_rem_notes_header: str, data_rem_metadata: data.Series[str | None], data_gdpusd_headers: data.Series[str | None], data_gdpusd_country_code_note: str, data_gdpusd_metadata: data.Series[str | None], data_gdpusd_ifs_code: int | str, imported_country_code: int | str, imported_classification_years: data.Series[int | str | None], imported_classification_ids: data.Series[str | int | float | bool | None]) -> data.Series[float | str | None]:
-    """Build the imported classification values, plus the CPIA, growth, reserves, remittances, world-growth, and CI-component series that the LIC-DSF classification sheet consumes.
+def imported_classification_values(*, classification_cpia_reported_codes: data.Series[str | None], classification_cpia_reported_years: data.Series[int | str | None], classification_cpia_reported_values: data.ClassificationCpiaReportedValues, classification_growth_reported_codes: data.Series[str | None], classification_growth_reported_years: data.Series[int | str | None], classification_growth_reported_values: data.ClassificationGrowthReportedValues, classification_growth_actual_codes: data.Series[str | None], classification_growth_actual_years: data.Series[int | str | None], classification_growth_actual_values: data.ClassificationGrowthActualValues, classification_reserves_reported_codes: data.Series[str | None], classification_reserves_reported_years: data.Series[int | str | None], classification_reserves_reported_values: data.ClassificationReservesReportedValues, classification_reserves_actual_codes: data.Series[str | None], classification_reserves_actual_years: data.Series[int | str | None], classification_reserves_actual_values: data.ClassificationReservesActualValues, classification_remittances_reported_codes: data.Series[str | None], classification_remittances_reported_years: data.Series[int | str | None], classification_remittances_reported_values: data.ClassificationRemittancesReportedValues, classification_remittances_actual_codes: data.Series[str | None], classification_remittances_actual_years: data.Series[int | str | None], classification_remittances_actual_values: data.ClassificationRemittancesActualValues, classification_world_growth_reported_codes: data.Series[str | None], classification_world_growth_reported_years: data.Series[int | str | None], classification_world_growth_reported_values: data.ClassificationWorldGrowthReportedValues, classification_lookup_year_id_note: str, classification_classification_prior_vintage_header: str, classification_classification_two_vintages_ago_header: str, classification_ci_score_prior_vintage_header: str, classification_ci_score_two_vintages_ago_column_header: str, classification_column_headers: data.Series[str | None], classification_ifs_code: int | str, classification_iso_alpha3: str, classification_country_name: str, classification_classification_final: str, classification_classification_current_vintage: str, classification_classification_previous_vintage: str, classification_classification_final_previous: str, classification_current_ci_score_current_vintage: float | str, classification_current_ci_score_previous_vintage: float | str, classification_current_ci_score_2_vintages_ago: float | str, classification_current_cpia: float | str, classification_current_growth: float | str, classification_current_reserves: float | str, classification_current_remittances: float | str, classification_current_world_growth: float | str, classification_growth_memo_primary: float | str, classification_growth_memo_secondary: float | str, classification_reserves_memo: float | str, classification_remittances_memo: float | str, classification_ci_score_2018_oct_header: str, classification_ci_class_2018_oct_header: str, classification_ci_score_2018_oct_label: str, classification_ci_class_2018_oct_label: str, classification_ci_score_2018_oct: float | str, classification_ci_class_2018_oct: str, classification_ci_components_share_headers: data.Series[str | None], classification_ci_components_share: data.ClassificationCiComponentsShare, classification_ci_components_contribution_headers: data.Series[str | None], classification_ci_components_contribution: data.ClassificationCiComponentsContribution, data_rem_headers: data.Series[str | None], data_rem_notes_header: str, data_rem_metadata: data.Series[str | None], data_gdpusd_headers: data.Series[str | None], data_gdpusd_country_code_note: str, data_gdpusd_metadata: data.Series[str | None], data_gdpusd_ifs_code: int | str, imported_country_code: int | str, imported_classification_years: data.Series[int | str | None], imported_classification_ids: data.Series[str | int | float | bool | None]) -> data.Series[float | str | None]:
+    """Resolve the imported classification values series from reported/actual indicator lookups, CI scores, component shares and memo cells.
 
-    Assemble, from the classification, remittances, and GDP (USD) tables, the year-indexed series the classification sheet imports for the current projection.
+    Assemble the per-year classification value series that the Classification sheet's imported lookup projects onto the target country's identifier grid.
 
     Args:
-        classification_cpia_reported_codes: Reported CPIA codes as a named-axis series over classification catalog coordinates.
-        classification_cpia_reported_years: Projection-year labels for the reported CPIA codes, as a named-axis series whose entries are integer years or text.
-        classification_cpia_reported_values: Reported CPIA values aligned to those year labels, as a named-axis series of floats or text.
-        classification_growth_reported_codes: Reported growth codes as a named-axis series over classification catalog coordinates.
-        classification_growth_reported_years: Projection-year labels for the reported growth codes, as a named-axis series whose entries are integer years or text.
-        classification_growth_reported_values: Reported growth values aligned to those year labels, as a named-axis series of floats or text.
-        classification_growth_actual_codes: Actual growth codes as a named-axis series over classification catalog coordinates.
-        classification_growth_actual_years: Projection-year labels for the actual growth codes, as a named-axis series whose entries are integer years or text.
-        classification_growth_actual_values: Actual growth values aligned to those year labels, as a named-axis series of floats or text.
-        classification_reserves_reported_codes: Reported reserves codes as a named-axis series over classification catalog coordinates.
-        classification_reserves_reported_years: Projection-year labels for the reported reserves codes, as a named-axis series whose entries are integer years or text.
-        classification_reserves_reported_values: Reported reserves values aligned to those year labels, as a named-axis series of floats or text.
-        classification_reserves_actual_codes: Actual reserves codes as a named-axis series over classification catalog coordinates.
-        classification_reserves_actual_years: Projection-year labels for the actual reserves codes, as a named-axis series whose entries are integer years or text.
-        classification_reserves_actual_values: Actual reserves values aligned to those year labels, as a named-axis series of floats or text.
-        classification_remittances_reported_codes: Reported remittances codes as a named-axis series over classification catalog coordinates.
-        classification_remittances_reported_years: Projection-year labels for the reported remittances codes, as a named-axis series whose entries are integer years or text.
-        classification_remittances_reported_values: Reported remittances values aligned to those year labels, as a named-axis series of floats or text.
-        classification_remittances_actual_codes: Actual remittances codes as a named-axis series over classification catalog coordinates.
-        classification_remittances_actual_years: Projection-year labels for the actual remittances codes, as a named-axis series whose entries are integer years or text.
-        classification_remittances_actual_values: Actual remittances values aligned to those year labels, as a named-axis series of floats or text.
-        classification_world_growth_reported_codes: Reported world-growth codes as a named-axis series over classification catalog coordinates.
-        classification_world_growth_reported_years: Projection-year labels for the reported world-growth codes, as a named-axis series whose entries are integer years or text.
-        classification_world_growth_reported_values: Reported world-growth values aligned to those year labels, as a named-axis series of floats or text.
-        classification_lookup_year_id_note: Free-text note identifying the lookup year entry used by the classification sheet.
-        classification_classification_prior_vintage_header: Column header text for the prior-vintage classification column.
-        classification_classification_two_vintages_ago_header: Column header text for the classification column two vintages ago.
-        classification_ci_score_prior_vintage_header: Column header text for the prior-vintage CI score column.
-        classification_ci_score_two_vintages_ago_column_header: Column header text for the CI score column two vintages ago.
-        classification_column_headers: Column labels of the classification table as a named-axis series over catalog coordinates.
-        classification_ifs_code: IFS country code for the classification row, as an integer or text scalar.
-        classification_iso_alpha3: ISO alpha-3 country code for the classification row, as text.
-        classification_country_name: Country name for the classification row, as text.
-        classification_classification_final: Final classification outcome for the current vintage, as text.
-        classification_classification_current_vintage: Classification label for the current vintage, as text.
-        classification_classification_previous_vintage: Classification label for the previous vintage, as text.
-        classification_classification_final_previous: Final classification outcome for the previous vintage, as text.
-        classification_current_ci_score_current_vintage: CI score for the current vintage, as a float or text scalar.
-        classification_current_ci_score_previous_vintage: CI score for the previous vintage, as a float or text scalar.
-        classification_current_ci_score_2_vintages_ago: CI score from two vintages ago, as a float or text scalar.
-        classification_current_cpia: Current CPIA value used in the classification, as a float or text scalar.
-        classification_current_growth: Current growth value used in the classification, as a float or text scalar.
-        classification_current_reserves: Current reserves value used in the classification, as a float or text scalar.
-        classification_current_remittances: Current remittances value used in the classification, as a float or text scalar.
-        classification_current_world_growth: Current world-growth value used in the classification, as a float or text scalar.
-        classification_growth_memo_primary: Primary growth memo value carried alongside the classification, as a float or text scalar.
-        classification_growth_memo_secondary: Secondary growth memo value carried alongside the classification, as a float or text scalar.
-        classification_reserves_memo: Reserves memo value carried alongside the classification, as a float or text scalar.
-        classification_remittances_memo: Remittances memo value carried alongside the classification, as a float or text scalar.
-        classification_ci_score_2018_oct_header: Column header text for the October 2018 CI score column.
-        classification_ci_class_2018_oct_header: Column header text for the October 2018 CI classification column.
-        classification_ci_score_2018_oct_label: Row label text for the October 2018 CI score entry.
-        classification_ci_class_2018_oct_label: Row label text for the October 2018 CI classification entry.
-        classification_ci_score_2018_oct: October 2018 CI score value, as a float or text scalar.
-        classification_ci_class_2018_oct: October 2018 CI classification label, as text.
-        classification_ci_components_share_headers: Headers for the CI component share rows, as a named-axis series over catalog coordinates.
-        classification_ci_components_share: CI component share values, as a named-axis series of floats or text aligned to those headers.
-        classification_ci_components_contribution_headers: Headers for the CI component contribution rows, as a named-axis series over catalog coordinates.
-        classification_ci_components_contribution: CI component contribution values, as a named-axis series of floats or text aligned to those headers.
-        data_rem_headers: Column labels of the remittances data block, as a named-axis series over catalog coordinates.
-        data_rem_notes_header: Column header text for the remittances notes column.
-        data_rem_metadata: Metadata rows of the remittances data block, as a named-axis series of text over catalog coordinates.
-        data_gdpusd_headers: Column labels of the GDP (USD) data block, as a named-axis series over catalog coordinates.
-        data_gdpusd_country_code_note: Free-text note describing the country-code column of the GDP (USD) data block.
-        data_gdpusd_metadata: Metadata rows of the GDP (USD) data block, as a named-axis series of text over catalog coordinates.
-        data_gdpusd_ifs_code: IFS country code for the GDP (USD) block, as an integer or text scalar.
-        imported_country_code: Country code used by the importing classification lookup, as an integer or text scalar.
-        imported_classification_years: Projection years of the imported classification series, as a named-axis series whose entries are integer years or text.
-        imported_classification_ids: Identifiers of the imported classification rows, as a named-axis series whose entries are strings, integers, floats, booleans, or null.
+        classification_cpia_reported_codes: Series of CPIA vintage codes used by the reported-data lookup, one entry per lookup row.
+        classification_cpia_reported_years: Year coordinates indexing the reported CPIA lookup series.
+        classification_cpia_reported_values: CPIA values keyed by the reported lookup coordinate grid.
+        classification_growth_reported_codes: Series of growth-rate codes used by the reported-data lookup.
+        classification_growth_reported_years: Year coordinates indexing the reported growth lookup series.
+        classification_growth_reported_values: Reported growth-rate values keyed by the reported lookup coordinate grid.
+        classification_growth_actual_codes: Series of growth-rate codes used by the actual-data lookup.
+        classification_growth_actual_years: Year coordinates indexing the actual growth lookup series.
+        classification_growth_actual_values: Actual growth-rate values keyed by the actual lookup coordinate grid.
+        classification_reserves_reported_codes: Series of reserves codes used by the reported-data lookup.
+        classification_reserves_reported_years: Year coordinates indexing the reported reserves lookup series.
+        classification_reserves_reported_values: Reported reserves values keyed by the reported lookup coordinate grid.
+        classification_reserves_actual_codes: Series of reserves codes used by the actual-data lookup.
+        classification_reserves_actual_years: Year coordinates indexing the actual reserves lookup series.
+        classification_reserves_actual_values: Actual reserves values keyed by the actual lookup coordinate grid.
+        classification_remittances_reported_codes: Series of remittance codes used by the reported-data lookup.
+        classification_remittances_reported_years: Year coordinates indexing the reported remittances lookup series.
+        classification_remittances_reported_values: Reported remittance values keyed by the reported lookup coordinate grid.
+        classification_remittances_actual_codes: Series of remittance codes used by the actual-data lookup.
+        classification_remittances_actual_years: Year coordinates indexing the actual remittances lookup series.
+        classification_remittances_actual_values: Actual remittance values keyed by the actual lookup coordinate grid.
+        classification_world_growth_reported_codes: Series of world-growth codes used by the reported-data lookup.
+        classification_world_growth_reported_years: Year coordinates indexing the reported world-growth lookup series.
+        classification_world_growth_reported_values: World growth values keyed by the reported lookup coordinate grid.
+        classification_lookup_year_id_note: Note text accompanying the lookup year identifier row.
+        classification_classification_prior_vintage_header: Header text for the classification column carrying the prior vintage.
+        classification_classification_two_vintages_ago_header: Header text for the classification column carrying two vintages ago.
+        classification_ci_score_prior_vintage_header: Header text for the CI score column of the prior vintage.
+        classification_ci_score_two_vintages_ago_column_header: Header text for the CI score column two vintages ago.
+        classification_column_headers: Labelled column header series of the classification table, over catalog coordinates.
+        classification_ifs_code: IFS country code used to locate the country's classification rows.
+        classification_iso_alpha3: Three-letter ISO alpha-3 country code for the classified country.
+        classification_country_name: Country name text used to match classification table rows.
+        classification_classification_final: Final blended classification assigned to the country in the current vintage.
+        classification_classification_current_vintage: Classification label for the current vintage column.
+        classification_classification_previous_vintage: Classification label for the previous vintage column.
+        classification_classification_final_previous: Classification label for the final column carried from the previous vintage.
+        classification_current_ci_score_current_vintage: Current-vintage CI score, numeric or text when the template reports a label.
+        classification_current_ci_score_previous_vintage: CI score for the previous vintage, numeric or text.
+        classification_current_ci_score_2_vintages_ago: CI score from two vintages ago, numeric or text.
+        classification_current_cpia: CPIA score reported for the current year, numeric or text.
+        classification_current_growth: Growth rate reported for the current year, numeric or text.
+        classification_current_reserves: Reserves indicator reported for the current year, numeric or text.
+        classification_current_remittances: Remittances indicator reported for the current year, numeric or text.
+        classification_current_world_growth: World growth rate reported for the current year, numeric or text.
+        classification_growth_memo_primary: Primary growth memo value, numeric or text, used as fallback in the growth lookup.
+        classification_growth_memo_secondary: Secondary growth memo value, numeric or text, used as fallback in the growth lookup.
+        classification_reserves_memo: Reserves memo value, numeric or text, used as fallback in the reserves lookup.
+        classification_remittances_memo: Remittances memo value, numeric or text, used as fallback in the remittances lookup.
+        classification_ci_score_2018_oct_header: Header text for the October 2018 CI score column.
+        classification_ci_class_2018_oct_header: Header text for the October 2018 CI class column.
+        classification_ci_score_2018_oct_label: Label text identifying the October 2018 CI score row.
+        classification_ci_class_2018_oct_label: Label text identifying the October 2018 CI class row.
+        classification_ci_score_2018_oct: October 2018 CI score value, numeric or text.
+        classification_ci_class_2018_oct: October 2018 CI class label text.
+        classification_ci_components_share_headers: Labelled column header series for the CI component share block, keyed by projection year.
+        classification_ci_components_share: CI component share series pulled from the classification table by projection year.
+        classification_ci_components_contribution_headers: Labelled column header series for the CI component contribution block, keyed by projection year.
+        classification_ci_components_contribution: CI component contribution series pulled from the classification table by projection year.
+        data_rem_headers: Labelled column header series of the remittances table, keyed by projection year.
+        data_rem_notes_header: Header text of the remittances notes row.
+        data_rem_metadata: Remittances metadata series aligned to the remittances table headers.
+        data_gdpusd_headers: Labelled column header series of the USD GDP table, keyed by projection year.
+        data_gdpusd_country_code_note: Note text describing the USD GDP country code convention.
+        data_gdpusd_metadata: USD GDP metadata series aligned to the GDP table headers.
+        data_gdpusd_ifs_code: IFS country code used to locate the country's USD GDP row.
+        imported_country_code: Country code carried in from the imported classification table.
+        imported_classification_years: Projection year series onto which the classification values are aligned.
+        imported_classification_ids: Identifier series giving the target lookup keys for each imported classification value.
 
     Returns:
-        A named-axis series over catalog coordinates holding the imported classification values per projection year, with float or text entries and nulls where a value is unavailable.
+        A `data.Series[float | str | None]` holding the resolved classification value for each imported identifier, numeric where the template computes a score and text where it reports a class label or note.
     """
     data.CLASSIFICATION_CPIA_REPORTED_CODES.schema.validate(classification_cpia_reported_codes)
     data.CLASSIFICATION_CPIA_REPORTED_YEARS.schema.validate(classification_cpia_reported_years)
@@ -11621,77 +11621,77 @@ def imported_classification_ids(*, imported_series_stub_cpia: str, imported_seri
     return data.IMPORTED_CLASSIFICATION_IDS.collect(evaluate(formula, data.IMPORTED_CLASSIFICATION_IDS.required))
 
 @publish(data.IMPORTED_CPIA_RATING.schema, cells=data.IMPORTED_CPIA_RATING.cells)
-def imported_cpia_rating(*, imported_classification_prior_vintage: str, imported_classification_two_vintages_ago: str, classification_cpia_reported_codes: data.Series[str | None], classification_cpia_reported_years: data.Series[int | str | None], classification_cpia_reported_values: data.Series[float | str | None], classification_growth_reported_codes: data.Series[str | None], classification_growth_reported_years: data.Series[int | str | None], classification_growth_reported_values: data.Series[float | str | None], classification_growth_actual_codes: data.Series[str | None], classification_growth_actual_years: data.Series[int | str | None], classification_growth_actual_values: data.Series[float | str | None], classification_reserves_reported_codes: data.Series[str | None], classification_reserves_reported_years: data.Series[int | str | None], classification_reserves_reported_values: data.Series[float | str | None], classification_reserves_actual_codes: data.Series[str | None], classification_reserves_actual_years: data.Series[int | str | None], classification_reserves_actual_values: data.Series[float | str | None], classification_remittances_reported_codes: data.Series[str | None], classification_remittances_reported_years: data.Series[int | str | None], classification_remittances_reported_values: data.Series[float | str | None], classification_remittances_actual_codes: data.Series[str | None], classification_remittances_actual_years: data.Series[int | str | None], classification_remittances_actual_values: data.Series[float | str | None], classification_world_growth_reported_codes: data.Series[str | None], classification_world_growth_reported_years: data.Series[int | str | None], classification_world_growth_reported_values: data.Series[float | str | None], classification_lookup_year_id_note: str, classification_classification_prior_vintage_header: str, classification_classification_two_vintages_ago_header: str, classification_ci_score_prior_vintage_header: str, classification_ci_score_two_vintages_ago_column_header: str, classification_column_headers: data.Series[str | None], classification_ifs_code: int | str, classification_iso_alpha3: str, classification_country_name: str, classification_classification_final: str, classification_classification_current_vintage: str, classification_classification_previous_vintage: str, classification_classification_final_previous: str, classification_current_ci_score_current_vintage: float | str, classification_current_ci_score_previous_vintage: float | str, classification_current_ci_score_2_vintages_ago: float | str, classification_current_cpia: float | str, classification_current_growth: float | str, classification_current_reserves: float | str, classification_current_remittances: float | str, classification_current_world_growth: float | str, classification_growth_memo_primary: float | str, classification_growth_memo_secondary: float | str, classification_reserves_memo: float | str, classification_remittances_memo: float | str, classification_ci_score_2018_oct_header: str, classification_ci_class_2018_oct_header: str, classification_ci_score_2018_oct_label: str, classification_ci_class_2018_oct_label: str, classification_ci_score_2018_oct: float | str, classification_ci_class_2018_oct: str, classification_ci_components_share_headers: data.Series[str | None], classification_ci_components_share: data.Series[float | str | None], classification_ci_components_contribution_headers: data.Series[str | None], classification_ci_components_contribution: data.Series[float | str | None], imported_country_code: int | str) -> data.Series[str | int | float | bool | None]:
-    """Compute the imported letter CPIA rating series for the country across the 2019–2029 time grid.
+def imported_cpia_rating(*, imported_classification_prior_vintage: str, imported_classification_two_vintages_ago: str, classification_cpia_reported_codes: data.Series[str | None], classification_cpia_reported_years: data.Series[int | str | None], classification_cpia_reported_values: data.ClassificationCpiaReportedValues, classification_growth_reported_codes: data.Series[str | None], classification_growth_reported_years: data.Series[int | str | None], classification_growth_reported_values: data.ClassificationGrowthReportedValues, classification_growth_actual_codes: data.Series[str | None], classification_growth_actual_years: data.Series[int | str | None], classification_growth_actual_values: data.ClassificationGrowthActualValues, classification_reserves_reported_codes: data.Series[str | None], classification_reserves_reported_years: data.Series[int | str | None], classification_reserves_reported_values: data.ClassificationReservesReportedValues, classification_reserves_actual_codes: data.Series[str | None], classification_reserves_actual_years: data.Series[int | str | None], classification_reserves_actual_values: data.ClassificationReservesActualValues, classification_remittances_reported_codes: data.Series[str | None], classification_remittances_reported_years: data.Series[int | str | None], classification_remittances_reported_values: data.ClassificationRemittancesReportedValues, classification_remittances_actual_codes: data.Series[str | None], classification_remittances_actual_years: data.Series[int | str | None], classification_remittances_actual_values: data.ClassificationRemittancesActualValues, classification_world_growth_reported_codes: data.Series[str | None], classification_world_growth_reported_years: data.Series[int | str | None], classification_world_growth_reported_values: data.ClassificationWorldGrowthReportedValues, classification_lookup_year_id_note: str, classification_classification_prior_vintage_header: str, classification_classification_two_vintages_ago_header: str, classification_ci_score_prior_vintage_header: str, classification_ci_score_two_vintages_ago_column_header: str, classification_column_headers: data.Series[str | None], classification_ifs_code: int | str, classification_iso_alpha3: str, classification_country_name: str, classification_classification_final: str, classification_classification_current_vintage: str, classification_classification_previous_vintage: str, classification_classification_final_previous: str, classification_current_ci_score_current_vintage: float | str, classification_current_ci_score_previous_vintage: float | str, classification_current_ci_score_2_vintages_ago: float | str, classification_current_cpia: float | str, classification_current_growth: float | str, classification_current_reserves: float | str, classification_current_remittances: float | str, classification_current_world_growth: float | str, classification_growth_memo_primary: float | str, classification_growth_memo_secondary: float | str, classification_reserves_memo: float | str, classification_remittances_memo: float | str, classification_ci_score_2018_oct_header: str, classification_ci_class_2018_oct_header: str, classification_ci_score_2018_oct_label: str, classification_ci_class_2018_oct_label: str, classification_ci_score_2018_oct: float | str, classification_ci_class_2018_oct: str, classification_ci_components_share_headers: data.Series[str | None], classification_ci_components_share: data.ClassificationCiComponentsShare, classification_ci_components_contribution_headers: data.Series[str | None], classification_ci_components_contribution: data.ClassificationCiComponentsContribution, imported_country_code: int | str) -> data.Series[str | int | float | bool | None]:
+    """Compute the imported letter CPIA rating from the classification lookup table.
 
-    Assemble the t-1/t-2 CPIA classification identity that the LIC-DSF risk-rating pipeline reads back as a named-axis series.
+    Populates the classification lookup table with reported and actual indicator series and derives the imported CPIA rating for the prior vintages.
 
     Args:
-        imported_classification_prior_vintage: Prior-vintage letter CPIA rating (W/M/S) reported at t-1, as text.
-        imported_classification_two_vintages_ago: Letter CPIA rating (W/M/S) recorded two vintages ago at t-2, as text.
-        classification_cpia_reported_codes: Named-axis series of reported CPIA rating codes over the time-period axis spanning 2019–2029.
-        classification_cpia_reported_years: Named-axis series of reported CPIA rating year labels (int, str, or null) over the same time-period span.
-        classification_cpia_reported_values: Named-axis series of reported CPIA rating values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_growth_reported_codes: Named-axis series of reported growth-rate codes over the 2019–2029 time-period axis.
-        classification_growth_reported_years: Named-axis series of reported growth-rate year labels (int, str, or null) over the same span.
-        classification_growth_reported_values: Named-axis series of reported growth-rate values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_growth_actual_codes: Named-axis series of actual (outturn) growth-rate codes over the 2019–2029 time-period axis.
-        classification_growth_actual_years: Named-axis series of actual growth-rate year labels (int, str, or null) over the same span.
-        classification_growth_actual_values: Named-axis series of actual growth-rate values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_reserves_reported_codes: Named-axis series of reported reserves codes over the 2019–2029 time-period axis.
-        classification_reserves_reported_years: Named-axis series of reported reserves year labels (int, str, or null) over the same span.
-        classification_reserves_reported_values: Named-axis series of reported reserves values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_reserves_actual_codes: Named-axis series of actual reserves codes over the 2019–2029 time-period axis.
-        classification_reserves_actual_years: Named-axis series of actual reserves year labels (int, str, or null) over the same span.
-        classification_reserves_actual_values: Named-axis series of actual reserves values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_remittances_reported_codes: Named-axis series of reported remittances codes over the 2019–2029 time-period axis.
-        classification_remittances_reported_years: Named-axis series of reported remittances year labels (int, str, or null) over the same span.
-        classification_remittances_reported_values: Named-axis series of reported remittances values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_remittances_actual_codes: Named-axis series of actual remittances codes over the 2019–2029 time-period axis.
-        classification_remittances_actual_years: Named-axis series of actual remittances year labels (int, str, or null) over the same span.
-        classification_remittances_actual_values: Named-axis series of actual remittances values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_world_growth_reported_codes: Named-axis series of reported world-growth codes over the 2019–2029 time-period axis.
-        classification_world_growth_reported_years: Named-axis series of reported world-growth year labels (int, str, or null) over the same span.
-        classification_world_growth_reported_values: Named-axis series of reported world-growth values (float, str, or null) over the 2019–2029 time-period axis.
-        classification_lookup_year_id_note: Scalar note identifying the lookup year id used to anchor the classification table.
-        classification_classification_prior_vintage_header: Header text labeling the prior-vintage classification column of the imported table.
-        classification_classification_two_vintages_ago_header: Header text labeling the two-vintages-ago classification column of the imported table.
-        classification_ci_score_prior_vintage_header: Header text labeling the prior-vintage CI score column.
-        classification_ci_score_two_vintages_ago_column_header: Column header labeling the CI score reported two vintages ago.
-        classification_column_headers: Named-axis series of column headers over the indicator axis running from IFS Code to W_GROWTH.
-        classification_ifs_code: Scalar IFS country code (int or str) used to key the imported country row.
-        classification_iso_alpha3: ISO alpha-3 country code as text.
-        classification_country_name: Country name as text.
-        classification_classification_final: Final classification string assigned to the country in the imported table.
-        classification_classification_current_vintage: Classification string for the country under the current vintage.
-        classification_classification_previous_vintage: Classification string for the country under the previous vintage.
-        classification_classification_final_previous: Final classification string carried over from the previous vintage.
-        classification_current_ci_score_current_vintage: Current-vintage CI score as a float or its text form.
-        classification_current_ci_score_previous_vintage: Previous-vintage CI score as a float or its text form.
-        classification_current_ci_score_2_vintages_ago: CI score recorded two vintages ago as a float or its text form.
-        classification_current_cpia: Current CPIA rating value as a float or its text form.
-        classification_current_growth: Current growth value as a float or its text form.
-        classification_current_reserves: Current reserves value as a float or its text form.
-        classification_current_remittances: Current remittances value as a float or its text form.
-        classification_current_world_growth: Current world-growth value as a float or its text form.
-        classification_growth_memo_primary: Primary growth memo scalar as a float or its text form.
-        classification_growth_memo_secondary: Secondary growth memo scalar as a float or its text form.
-        classification_reserves_memo: Reserves memo scalar as a float or its text form.
-        classification_remittances_memo: Remittances memo scalar as a float or its text form.
-        classification_ci_score_2018_oct_header: Header text labeling the October 2018 CI score.
-        classification_ci_class_2018_oct_header: Header text labeling the October 2018 CI classification.
-        classification_ci_score_2018_oct_label: Label string attached to the October 2018 CI score.
-        classification_ci_class_2018_oct_label: Label string attached to the October 2018 CI classification.
-        classification_ci_score_2018_oct: October 2018 CI score as a float or its text form.
-        classification_ci_class_2018_oct: October 2018 CI classification as text.
-        classification_ci_components_share_headers: Named-axis series of CI component share headers over the four-key indicator axis.
-        classification_ci_components_share: Named-axis series of CI component share values (float, str, or null) over the four-key indicator axis.
-        classification_ci_components_contribution_headers: Named-axis series of CI component contribution headers over the four-key indicator axis.
-        classification_ci_components_contribution: Named-axis series of CI component contribution values (float, str, or null) over the four-key indicator axis.
-        imported_country_code: Imported country code as an int or its text form, used to select the country row.
+        imported_classification_prior_vintage: Scalar string identifying the prior classification vintage used for the imported CPIA lookup.
+        imported_classification_two_vintages_ago: Scalar string identifying the classification vintage two vintages before the current one.
+        classification_cpia_reported_codes: Named-axis series of reported CPIA classification codes indexed over catalog coordinates.
+        classification_cpia_reported_years: Named-axis series of reported CPIA years, as integers or strings, indexed over catalog coordinates.
+        classification_cpia_reported_values: Typed ClassificationCpiaReportedValues series holding reported CPIA values over catalog coordinates.
+        classification_growth_reported_codes: Named-axis series of reported growth classification codes indexed over catalog coordinates.
+        classification_growth_reported_years: Named-axis series of reported growth years, as integers or strings, indexed over catalog coordinates.
+        classification_growth_reported_values: Typed ClassificationGrowthReportedValues series holding reported growth values over catalog coordinates.
+        classification_growth_actual_codes: Named-axis series of actual growth classification codes indexed over catalog coordinates.
+        classification_growth_actual_years: Named-axis series of actual growth years, as integers or strings, indexed over catalog coordinates.
+        classification_growth_actual_values: Typed ClassificationGrowthActualValues series holding actual growth values over catalog coordinates.
+        classification_reserves_reported_codes: Named-axis series of reported reserves classification codes indexed over catalog coordinates.
+        classification_reserves_reported_years: Named-axis series of reported reserves years, as integers or strings, indexed over catalog coordinates.
+        classification_reserves_reported_values: Typed ClassificationReservesReportedValues series holding reported reserves values over catalog coordinates.
+        classification_reserves_actual_codes: Named-axis series of actual reserves classification codes indexed over catalog coordinates.
+        classification_reserves_actual_years: Named-axis series of actual reserves years, as integers or strings, indexed over catalog coordinates.
+        classification_reserves_actual_values: Typed ClassificationReservesActualValues series holding actual reserves values over catalog coordinates.
+        classification_remittances_reported_codes: Named-axis series of reported remittances classification codes indexed over catalog coordinates.
+        classification_remittances_reported_years: Named-axis series of reported remittances years, as integers or strings, indexed over catalog coordinates.
+        classification_remittances_reported_values: Typed ClassificationRemittancesReportedValues series holding reported remittances values over catalog coordinates.
+        classification_remittances_actual_codes: Named-axis series of actual remittances classification codes indexed over catalog coordinates.
+        classification_remittances_actual_years: Named-axis series of actual remittances years, as integers or strings, indexed over catalog coordinates.
+        classification_remittances_actual_values: Typed ClassificationRemittancesActualValues series holding actual remittances values over catalog coordinates.
+        classification_world_growth_reported_codes: Named-axis series of reported world-growth classification codes indexed over catalog coordinates.
+        classification_world_growth_reported_years: Named-axis series of reported world-growth years, as integers or strings, indexed over catalog coordinates.
+        classification_world_growth_reported_values: Typed ClassificationWorldGrowthReportedValues series holding reported world-growth values over catalog coordinates.
+        classification_lookup_year_id_note: Scalar string containing the lookup year identifier note for the classification table.
+        classification_classification_prior_vintage_header: Scalar string header for the prior-vintage classification column.
+        classification_classification_two_vintages_ago_header: Scalar string header for the classification column two vintages ago.
+        classification_ci_score_prior_vintage_header: Scalar string header for the prior-vintage CI score column.
+        classification_ci_score_two_vintages_ago_column_header: Scalar string column header for the CI score two vintages ago.
+        classification_column_headers: Named-axis series of classification column headers indexed over catalog coordinates.
+        classification_ifs_code: Scalar IFS code, as an integer or string, identifying the country.
+        classification_iso_alpha3: Scalar ISO alpha-3 code identifying the country.
+        classification_country_name: Scalar country name used in the classification lookup.
+        classification_classification_final: Scalar string holding the final classification result.
+        classification_classification_current_vintage: Scalar string holding the current-vintage classification.
+        classification_classification_previous_vintage: Scalar string holding the previous-vintage classification.
+        classification_classification_final_previous: Scalar string holding the final classification for the previous vintage.
+        classification_current_ci_score_current_vintage: Scalar current-vintage CI score, as a float or string.
+        classification_current_ci_score_previous_vintage: Scalar previous-vintage CI score, as a float or string.
+        classification_current_ci_score_2_vintages_ago: Scalar CI score from two vintages ago, as a float or string.
+        classification_current_cpia: Scalar current CPIA value, as a float or string.
+        classification_current_growth: Scalar current growth value, as a float or string.
+        classification_current_reserves: Scalar current reserves value, as a float or string.
+        classification_current_remittances: Scalar current remittances value, as a float or string.
+        classification_current_world_growth: Scalar current world-growth value, as a float or string.
+        classification_growth_memo_primary: Scalar primary growth memo value, as a float or string.
+        classification_growth_memo_secondary: Scalar secondary growth memo value, as a float or string.
+        classification_reserves_memo: Scalar reserves memo value, as a float or string.
+        classification_remittances_memo: Scalar remittances memo value, as a float or string.
+        classification_ci_score_2018_oct_header: Scalar string header for the October 2018 CI score.
+        classification_ci_class_2018_oct_header: Scalar string header for the October 2018 CI classification.
+        classification_ci_score_2018_oct_label: Scalar string label for the October 2018 CI score.
+        classification_ci_class_2018_oct_label: Scalar string label for the October 2018 CI classification.
+        classification_ci_score_2018_oct: Scalar October 2018 CI score value, as a float or string.
+        classification_ci_class_2018_oct: Scalar string giving the October 2018 CI classification.
+        classification_ci_components_share_headers: Named-axis series of CI component share headers indexed over catalog coordinates.
+        classification_ci_components_share: Typed ClassificationCiComponentsShare series holding CI component shares over catalog coordinates.
+        classification_ci_components_contribution_headers: Named-axis series of CI component contribution headers indexed over catalog coordinates.
+        classification_ci_components_contribution: Typed ClassificationCiComponentsContribution series holding CI component contributions over catalog coordinates.
+        imported_country_code: Scalar country code, as an integer or string, identifying the imported country.
 
     Returns:
-        Named-axis data.Series[str | int | float | bool | None] holding the imported letter CPIA rating keyed by catalog time-period coordinates.
+        Named-axis series of imported CPIA rating values, typed as str | int | float | bool | None, over catalog time-period coordinates.
     """
     data.CLASSIFICATION_CPIA_REPORTED_CODES.schema.validate(classification_cpia_reported_codes)
     data.CLASSIFICATION_CPIA_REPORTED_YEARS.schema.validate(classification_cpia_reported_years)
@@ -15072,20 +15072,23 @@ def c4_mkt_fin_dsr_revenue_stress(*, c4_mkt_fin_adjusted_debt_service: data.Seri
     return data.C4_MKT_FIN_DSR_REVENUE_STRESS.collect(evaluate(formula, data.C4_MKT_FIN_DSR_REVENUE_STRESS.required))
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_DEBT_CARRYING_CAPACITY_CELLS)
-def ci_summary_debt_carrying_capacity(*, lookup_ida_terms_new: str, input6_standard_size_threshold_mode: str, ci_summary_performance_policy: str | int | float | bool, ci_summary_debt_carrying_capacity_vintage_reconciled: str | int | float | bool) -> str | int | float | bool:
-    """Determine the debt carrying capacity classification using IDA terms and standard size threshold mode.
+def ci_summary_debt_carrying_capacity(*, lookup_ida_terms_new: str, input6_standard_size_threshold_mode: str, ci_summary_performance_policy: str | int | float | bool, ci_summary_debt_carrying_capacity_vintage_reconciled: str | int | float | bool, _override: str | Unset) -> str:
+    """Resolve the debt-carrying-capacity classification from the IDA terms lookup and CI Summary policy inputs.
 
-    Selects between the vintage-reconciled and performance-policy debt carrying capacity values based on whether the standard size threshold mode matches the IDA terms lookup.
+    Selects the vintage-reconciled classification when the standard-size threshold mode matches the IDA terms lookup; otherwise falls back to the performance-policy classification.
 
     Args:
-        lookup_ida_terms_new: Lookup value for new IDA terms, used as the comparison target.
-        input6_standard_size_threshold_mode: Standard size threshold mode from Input 6, compared against the IDA terms lookup.
-        ci_summary_performance_policy: Performance-policy debt carrying capacity value, used when the threshold mode does not match the IDA terms lookup.
-        ci_summary_debt_carrying_capacity_vintage_reconciled: Vintage-reconciled debt carrying capacity value, used when the threshold mode matches the IDA terms lookup.
+        lookup_ida_terms_new: Scalar lookup string for the new IDA terms used in the comparison against the standard-size threshold mode.
+        input6_standard_size_threshold_mode: Scalar standard-size threshold mode from Input 6.
+        ci_summary_performance_policy: Scalar CI Summary performance-policy classification value.
+        ci_summary_debt_carrying_capacity_vintage_reconciled: Scalar CI Summary debt-carrying-capacity classification reconciled for the vintage.
+        _override: Scalar override value; when set, it is returned directly instead of computing the classification.
 
     Returns:
-        The selected debt carrying capacity classification as a scalar (str, int, float, or bool), or an Excel error code string if an XlError occurs.
+        The final weak, medium, or strong debt-carrying-capacity classification as a string, or an Excel error code string if the comparison fails.
     """
+    if _override is not data.UNSET:
+        return _override
     try:
         return as_measure((ci_summary_debt_carrying_capacity_vintage_reconciled if xl_bool(xl_eq(input6_standard_size_threshold_mode, lookup_ida_terms_new)) else ci_summary_performance_policy), 'str')
     except XlError as error:
@@ -15244,24 +15247,24 @@ def ci_summary_ds_revenue_heading(*, start_debt_sustainability_analysis: str | i
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_PUBLIC_PV_MEDIUM_CUTOFF_CELLS)
-def ci_summary_public_pv_medium_cutoff(*, lookup_ida_terms_new: str, ci_pub_pv_debt_gdp_new: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str | int | float | bool, ci_summary_public_pv_heading: str | int | float | bool, ci_summary_cpia_rating: float | str, ci_summary_public_benchmark_grid_heading: str | int | float | bool, ci_summary_public_pv_grid_heading: str | int | float | bool, ci_summary_public_capacity_class_headers: data.Series[str | int | float | bool | None]) -> float | str:
-    """Return the public PV debt-to-GDP medium capacity threshold from the CI summary lookup.
+def ci_summary_public_pv_medium_cutoff(*, lookup_ida_terms_new: str, ci_pub_pv_debt_gdp_new: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str, ci_summary_public_pv_heading: str | int | float | bool, ci_summary_cpia_rating: float | str, ci_summary_public_benchmark_grid_heading: str | int | float | bool, ci_summary_public_pv_grid_heading: str | int | float | bool, ci_summary_public_capacity_class_headers: data.Series[str | int | float | bool | None]) -> float | str:
+    """Compute the medium-risk public PV debt-to-GDP cutoff from the current CI summary grids.
 
-    Selects the applicable public PV medium threshold by matching heading and debt-carrying-capacity labels, falling back to the CPIA rating when the standard-size threshold mode is not IDA terms.
+    Resolve the applicable medium-risk threshold by matching standardized-size mode, debt-carrying capacity, and public PV headings, falling back to the CPIA rating when the mode does not match.
 
     Args:
-        lookup_ida_terms_new: String lookup key identifying the IDA-terms option used when comparing the standard-size threshold mode.
-        ci_pub_pv_debt_gdp_new: Typed data series of public PV debt-to-GDP values over the variant axis, supplying the capacity-class threshold lookup grid.
-        input6_standard_size_threshold_mode: String mode indicating the standard-size threshold treatment; when it matches the IDA-terms lookup, the grid value is returned instead of the CPIA rating.
-        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity label used to match a row in the public PV threshold table.
-        ci_summary_public_pv_heading: Scalar public PV heading used to locate the relevant row index in the threshold table.
-        ci_summary_cpia_rating: Scalar CPIA rating returned as the threshold when the standard-size threshold mode does not select the IDA-terms lookup.
-        ci_summary_public_benchmark_grid_heading: Scalar heading identifying the public benchmark grid row in the threshold lookup table.
-        ci_summary_public_pv_grid_heading: Scalar heading identifying the public PV grid row in the threshold lookup table.
-        ci_summary_public_capacity_class_headers: Typed data series of public capacity-class header labels over the parameter axis, defining the lookup table columns.
+        lookup_ida_terms_new: Scalar text identifying the IDA terms lookup value.
+        ci_pub_pv_debt_gdp_new: Named-axis series of public PV debt-to-GDP values across variant coordinates from Weak through Strong.
+        input6_standard_size_threshold_mode: Scalar text selecting the standard-size threshold mode.
+        ci_summary_debt_carrying_capacity: Scalar text naming the debt-carrying capacity classification.
+        ci_summary_public_pv_heading: Scalar heading key used to locate the public PV row in the benchmark grid.
+        ci_summary_cpia_rating: Scalar CPIA rating returned when the standard-size mode does not match the IDA terms lookup.
+        ci_summary_public_benchmark_grid_heading: Scalar heading key used to locate the benchmark grid row.
+        ci_summary_public_pv_grid_heading: Scalar heading key used to locate the public PV grid row.
+        ci_summary_public_capacity_class_headers: Named-axis series of capacity-class headers over the parameter axis from Weak through Strong.
 
     Returns:
-        The applicable public PV medium capacity threshold as a scalar floating-point value or string, or an Excel error code string if the lookup fails.
+        Scalar float cutoff for the applicable medium-risk public PV threshold, or a string CPIA rating or Excel error code when fallback or error handling applies.
     """
     data.CI_PUB_PV_DEBT_GDP_NEW.schema.validate(ci_pub_pv_debt_gdp_new)
     _ci_summary_public_pv_medium_cutoff_table_0 = lazy_table(((lambda: ci_summary_public_benchmark_grid_heading, lambda: None, lambda: None, view(ci_summary_public_capacity_class_headers, cols=span(data.PARAMETER_AXIS, 'Weak', 'Strong'))), (lambda: ci_summary_public_pv_grid_heading, lambda: None, lambda: None, view(ci_pub_pv_debt_gdp_new, cols=span(data.VARIANT_AXIS, 'Weak', 'Strong')))))
@@ -15273,27 +15276,27 @@ def ci_summary_public_pv_medium_cutoff(*, lookup_ida_terms_new: str, ci_pub_pv_d
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_PV_EXPORTS_APPLICABLE_CELLS)
-def ci_summary_pv_exports_applicable(*, ci_summary_old_policy_exports_threshold: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_pv_debt_exports: data.Series[float | str | None], ci_ext_pv_debt_gdp: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str | int | float | bool, ci_summary_pv_exports_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_pv_of_debt_grid_heading: str | int | float | bool, ci_summary_pv_exports_grid_heading: str | int | float | bool, ci_summary_pv_gdp_grid_heading: str | int | float | bool) -> float | str:
-    """Look up the applicable PV of debt-to-exports threshold from the current CI rating and debt-carrying capacity.
+def ci_summary_pv_exports_applicable(*, ci_summary_old_policy_exports_threshold: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_pv_debt_exports: data.Series[float | str | None], ci_ext_pv_debt_gdp: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str, ci_summary_pv_exports_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_pv_of_debt_grid_heading: str | int | float | bool, ci_summary_pv_exports_grid_heading: str | int | float | bool, ci_summary_pv_gdp_grid_heading: str | int | float | bool) -> float | str:
+    """Return the applicable PV-of-exports threshold from the CI Summary grid, using the old-policy fallback when the standard-size threshold mode does not match the current IDA terms.
 
-    Resolve the PV of debt-to-exports threshold used by the CI summary, falling back to the old-policy value or returning an Excel error code.
+    Resolve the debt-carrying-capacity row and PV-exports column in the CI Summary thresholds grid, or return the old-policy threshold or an Excel error code.
 
     Args:
-        ci_summary_old_policy_exports_threshold: Scalar fallback threshold for PV of debt-to-exports under the old policy regime; float or string.
-        lookup_ida_terms_new: Scalar key identifying the new IDA terms option used to compare against the standard-size threshold mode.
-        ci_class_labels_thresholds: Typed series of CI class-label thresholds over variant-axis coordinates from Weak to Strong; string or null per coordinate.
-        ci_ext_pv_debt_exports: Typed series of external PV of debt-to-exports values over variant-axis coordinates from Weak to Strong; float, string, or null per coordinate.
-        ci_ext_pv_debt_gdp: Typed series of external PV of debt-to-GDP values over variant-axis coordinates from Weak to Strong; float, string, or null per coordinate.
-        input6_standard_size_threshold_mode: Scalar Input 6 mode string that selects between new IDA terms and the old-policy fallback.
-        ci_summary_debt_carrying_capacity: Scalar debt-carrying capacity label or code used as the column lookup key against the class-label thresholds.
-        ci_summary_pv_exports_heading: Scalar heading used to locate the PV of debt-to-exports row in the threshold grid.
-        ci_summary_external_thresholds_grid_heading: Scalar heading for the external-thresholds grid block.
-        ci_summary_pv_of_debt_grid_heading: Scalar heading for the PV of debt grid block.
-        ci_summary_pv_exports_grid_heading: Scalar heading for the PV of exports grid block.
-        ci_summary_pv_gdp_grid_heading: Scalar heading for the PV of GDP grid block.
+        ci_summary_old_policy_exports_threshold: Scalar old-policy PV-of-exports threshold used as the fallback value when the standard-size threshold mode is not active.
+        lookup_ida_terms_new: Scalar IDA terms label compared against the selected standard-size threshold mode to decide whether the grid lookup applies.
+        ci_class_labels_thresholds: Named-axis series of CI class labels or thresholds over catalog coordinates, with variants spanning Weak through Strong used to locate the threshold column.
+        ci_ext_pv_debt_exports: Named-axis series of external PV debt-to-exports values over catalog coordinates, with variants spanning Weak through Strong used in the PV-exports grid.
+        ci_ext_pv_debt_gdp: Named-axis series of external PV debt-to-GDP values over catalog coordinates, with variants spanning Weak through Strong used in the PV-GDP grid.
+        input6_standard_size_threshold_mode: Scalar Input 6 standard-size threshold mode label tested for equality with the current IDA terms label.
+        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity label used to match the corresponding CI Summary row.
+        ci_summary_pv_exports_heading: Scalar heading key identifying the PV-of-exports entry in the CI Summary grid table.
+        ci_summary_external_thresholds_grid_heading: Scalar heading key identifying the external thresholds grid table.
+        ci_summary_pv_of_debt_grid_heading: Scalar heading key identifying the PV-of-debt grid table.
+        ci_summary_pv_exports_grid_heading: Scalar heading key identifying the PV-exports grid table.
+        ci_summary_pv_gdp_grid_heading: Scalar heading key identifying the PV-of-GDP grid table.
 
     Returns:
-        Applicable PV of debt-to-exports threshold as a scalar float measure, or an Excel error code string if the lookup raises.
+        Applicable PV-of-exports threshold as a scalar float, or the corresponding Excel error code as a str if the lookup raises an XlError.
     """
     data.CI_CLASS_LABELS_THRESHOLDS.schema.validate(ci_class_labels_thresholds)
     data.CI_EXT_PV_DEBT_EXPORTS.schema.validate(ci_ext_pv_debt_exports)
@@ -15307,27 +15310,27 @@ def ci_summary_pv_exports_applicable(*, ci_summary_old_policy_exports_threshold:
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_PV_GDP_APPLICABLE_CELLS)
-def ci_summary_pv_gdp_applicable(*, ci_summary_old_framework_gdp_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_pv_debt_exports: data.Series[float | str | None], ci_ext_pv_debt_gdp: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str | int | float | bool, ci_summary_pv_gdp_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_pv_of_debt_grid_heading: str | int | float | bool, ci_summary_pv_exports_grid_heading: str | int | float | bool, ci_summary_pv_gdp_grid_heading: str | int | float | bool) -> float | str:
-    """Resolve the PV-of-GDP threshold applicable to the current CI rating by matching the debt-carrying-capacity and PV-of-GDP heading rows against the CI threshold grid.
+def ci_summary_pv_gdp_applicable(*, ci_summary_old_framework_gdp_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_pv_debt_exports: data.Series[float | str | None], ci_ext_pv_debt_gdp: data.Series[float | str | None], input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str, ci_summary_pv_gdp_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_pv_of_debt_grid_heading: str | int | float | bool, ci_summary_pv_exports_grid_heading: str | int | float | bool, ci_summary_pv_gdp_grid_heading: str | int | float | bool) -> float | str:
+    """Return the applicable PV of debt-to-GDP threshold for the current CI rating.
 
-    Selects the applicable PV-of-GDP threshold from the CI summary grid, falling back to the old-framework lookup when the standard-size threshold mode is not the new IDA terms.
+    Selects the IDA-terms threshold grid entry when the standard-size threshold mode matches, otherwise falling back to the old-framework lookup value.
 
     Args:
-        ci_summary_old_framework_gdp_lookup: Scalar PV-of-GDP threshold or label from the old framework, returned verbatim when the standard-size threshold mode is not the new IDA terms.
-        lookup_ida_terms_new: Sentinel string for the new IDA-terms standard-size threshold mode, compared for equality against the Input 6 mode to choose the grid lookup path.
-        ci_class_labels_thresholds: Named-axis series over catalog coordinates holding the CI class label and threshold rows, viewed across the Weak-to-Strong variant span to form the CI summary threshold grid.
-        ci_ext_pv_debt_exports: Named-axis series over catalog coordinates of external PV of debt-to-exports values, viewed across the Weak-to-Strong variant span as the exports grid row of the CI summary table.
-        ci_ext_pv_debt_gdp: Named-axis series over catalog coordinates of external PV of debt-to-GDP values, viewed across the Weak-to-Strong variant span as the PV-of-GDP grid row of the CI summary table.
-        input6_standard_size_threshold_mode: Scalar Input 6 setting naming the standardized threshold mode, tested against the new IDA-terms lookup value to decide whether the grid lookup is used.
-        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity label matched against the CI summary grid rows to pick the applicable threshold cell.
-        ci_summary_pv_gdp_heading: Scalar PV-of-GDP grid row heading matched against the CI summary grid to pick the row supplying the applicable threshold.
-        ci_summary_external_thresholds_grid_heading: Scalar heading for the external thresholds grid row, labeling the first CI summary table row in the lazy table built for the lookup.
-        ci_summary_pv_of_debt_grid_heading: Scalar heading for the PV-of-debt grid row, used as the row label when the CI summary table is assembled.
-        ci_summary_pv_exports_grid_heading: Scalar heading for the PV-of-exports grid row, labeling the row that carries the PV of debt-to-exports values.
-        ci_summary_pv_gdp_grid_heading: Scalar heading for the PV-of-GDP grid row, labeling the row that carries the PV of debt-to-GDP values used in the match.
+        ci_summary_old_framework_gdp_lookup: Scalar fallback PV of debt-to-GDP threshold used under the old framework.
+        lookup_ida_terms_new: Scalar string identifying the IDA terms lookup value compared against the threshold mode.
+        ci_class_labels_thresholds: Named-axis data.Series of CI class labels and thresholds over catalog coordinates, sliced to the Weak–Strong variant span.
+        ci_ext_pv_debt_exports: Named-axis data.Series of external PV of debt-to-exports values over catalog coordinates, sliced to the Weak–Strong variant span.
+        ci_ext_pv_debt_gdp: Named-axis data.Series of external PV of debt-to-GDP values over catalog coordinates, sliced to the Weak–Strong variant span.
+        input6_standard_size_threshold_mode: Scalar string giving the Input 6 standard-size threshold mode.
+        ci_summary_debt_carrying_capacity: Scalar string naming the debt-carrying-capacity class used to match a threshold row.
+        ci_summary_pv_gdp_heading: Scalar heading used to match the PV of debt-to-GDP row in the threshold grid.
+        ci_summary_external_thresholds_grid_heading: Scalar heading for the external thresholds grid.
+        ci_summary_pv_of_debt_grid_heading: Scalar heading for the PV of debt grid.
+        ci_summary_pv_exports_grid_heading: Scalar heading for the PV of exports grid.
+        ci_summary_pv_gdp_grid_heading: Scalar heading for the PV of debt-to-GDP grid.
 
     Returns:
-        The applicable PV-of-GDP threshold resolved from the current CI rating as a float, or the string representing the Excel error code if the grid lookup raises an XlError.
+        Either the applicable PV of debt-to-GDP threshold as a float, or the XlError code string if the lookup fails.
     """
     data.CI_CLASS_LABELS_THRESHOLDS.schema.validate(ci_class_labels_thresholds)
     data.CI_EXT_PV_DEBT_EXPORTS.schema.validate(ci_ext_pv_debt_exports)
@@ -15341,27 +15344,27 @@ def ci_summary_pv_gdp_applicable(*, ci_summary_old_framework_gdp_lookup: float |
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_DS_EXPORTS_APPLICABLE_CELLS)
-def ci_summary_ds_exports_applicable(*, ci_summary_old_framework_ds_exports_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_debt_service_exports: data.Series[float | str | None], ci_ext_debt_service_revenue: data.Series[float | str | None], ci_debt_service_in_percent_of: str, input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str | int | float | bool, ci_summary_ds_exports_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_ds_exports_grid_heading: str | int | float | bool, ci_summary_ds_revenue_grid_heading: str | int | float | bool) -> float | str:
-    """Look up the applicable CI debt-service-to-exports threshold from the current rating.
+def ci_summary_ds_exports_applicable(*, ci_summary_old_framework_ds_exports_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_debt_service_exports: data.Series[float | str | None], ci_ext_debt_service_revenue: data.Series[float | str | None], ci_debt_service_in_percent_of: str, input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str, ci_summary_ds_exports_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_ds_exports_grid_heading: str | int | float | bool, ci_summary_ds_revenue_grid_heading: str | int | float | bool) -> float | str:
+    """Resolve the applicable CI-summary external debt-service-to-exports threshold.
 
-    Selects the IDA-terms threshold grid or old-framework fallback according to the Input 6 standard-size threshold mode.
+    Looks up the debt-service-to-exports threshold for the current CI rating and selected standard-size threshold mode, with an old-framework fallback.
 
     Args:
-        ci_summary_old_framework_ds_exports_lookup: Scalar fallback threshold or label used when the standard-size threshold mode is not the new IDA terms value.
-        lookup_ida_terms_new: Scalar lookup key identifying the new IDA terms variant for the standard-size threshold comparison.
-        ci_class_labels_thresholds: Named-axis data.Series[str | None] of CI class-label thresholds over catalog coordinates, viewed across the Weak-to-Strong variant span.
-        ci_ext_debt_service_exports: Named-axis data.Series[float | str | None] of external debt-service-to-exports values over catalog coordinates, viewed across the Weak-to-Strong variant span.
-        ci_ext_debt_service_revenue: Named-axis data.Series[float | str | None] of external debt-service-to-revenue values over catalog coordinates, viewed across the Weak-to-Strong variant span.
-        ci_debt_service_in_percent_of: Scalar text row label for the debt-service measure, expressed in percent of exports or revenue.
-        input6_standard_size_threshold_mode: Scalar Input 6 standard-size threshold mode text compared against the new IDA terms lookup key.
-        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity heading or key matched against the external thresholds grid.
-        ci_summary_ds_exports_heading: Scalar heading or key for the debt-service-to-exports row used as a match value in the grid lookup.
-        ci_summary_external_thresholds_grid_heading: Scalar heading or key for the external thresholds grid used as a match column.
-        ci_summary_ds_exports_grid_heading: Scalar heading or key for the debt-service-to-exports grid row.
-        ci_summary_ds_revenue_grid_heading: Scalar heading or key for the debt-service-to-revenue grid row.
+        ci_summary_old_framework_ds_exports_lookup: Scalar old-framework fallback threshold used when the selected threshold mode is not the IDA-terms-new lookup mode.
+        lookup_ida_terms_new: Scalar mode token identifying the IDA-terms-new threshold treatment for comparison against the selected mode.
+        ci_class_labels_thresholds: Typed series of CI class labels and thresholds across the Weak-to-Strong variant axis, used as the debt-carrying-capacity lookup grid.
+        ci_ext_debt_service_exports: Typed series of external debt-service-to-exports ratios across the Weak-to-Strong variant axis.
+        ci_ext_debt_service_revenue: Typed series of external debt-service-to-revenue ratios across the Weak-to-Strong variant axis.
+        ci_debt_service_in_percent_of: Scalar label selecting which debt-service denominator or lookup row applies.
+        input6_standard_size_threshold_mode: Scalar standard-size threshold mode from Input 6, compared with the IDA-terms-new token to choose the lookup branch.
+        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity classification used to select a row in the external-thresholds grid.
+        ci_summary_ds_exports_heading: Scalar heading label or index for the debt-service-to-exports threshold row in the lookup table.
+        ci_summary_external_thresholds_grid_heading: Scalar heading label or index for the external-thresholds grid used in the threshold lookup.
+        ci_summary_ds_exports_grid_heading: Scalar heading label or index for the debt-service-to-exports grid.
+        ci_summary_ds_revenue_grid_heading: Scalar heading label or index for the debt-service-to-revenue grid.
 
     Returns:
-        Applicable threshold as a float, or a string XlError code if the lookup fails.
+        Applicable threshold as a scalar float or string; if the lookup raises XlError, the corresponding Excel error code string is returned.
     """
     data.CI_CLASS_LABELS_THRESHOLDS.schema.validate(ci_class_labels_thresholds)
     data.CI_EXT_DEBT_SERVICE_EXPORTS.schema.validate(ci_ext_debt_service_exports)
@@ -15375,27 +15378,27 @@ def ci_summary_ds_exports_applicable(*, ci_summary_old_framework_ds_exports_look
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_DS_REVENUE_APPLICABLE_CELLS)
-def ci_summary_ds_revenue_applicable(*, ci_summary_old_framework_ds_revenue_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_debt_service_exports: data.Series[float | str | None], ci_ext_debt_service_revenue: data.Series[float | str | None], ci_debt_service_in_percent_of: str, input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str | int | float | bool, ci_summary_ds_revenue_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_ds_exports_grid_heading: str | int | float | bool, ci_summary_ds_revenue_grid_heading: str | int | float | bool) -> float | str:
-    """Return the applicable debt-service-to-revenue threshold for the current CI rating or an Excel error code.
+def ci_summary_ds_revenue_applicable(*, ci_summary_old_framework_ds_revenue_lookup: float | str, lookup_ida_terms_new: str, ci_class_labels_thresholds: data.Series[str | None], ci_ext_debt_service_exports: data.Series[float | str | None], ci_ext_debt_service_revenue: data.Series[float | str | None], ci_debt_service_in_percent_of: str, input6_standard_size_threshold_mode: str, ci_summary_debt_carrying_capacity: str, ci_summary_ds_revenue_heading: str | int | float | bool, ci_summary_external_thresholds_grid_heading: str | int | float | bool, ci_summary_ds_exports_grid_heading: str | int | float | bool, ci_summary_ds_revenue_grid_heading: str | int | float | bool) -> float | str:
+    """Computes the applicable debt service-to-revenue threshold from the CI summary threshold grid.
 
-    Looks up the applicable threshold from the current CI rating using the selected standard-size threshold mode and class-label thresholds.
+    Selects the tailored debt service-to-revenue applicable threshold using the current IDA-terms lookup when the standard-size mode matches, otherwise falling back to the old-framework lookup.
 
     Args:
-        ci_summary_old_framework_ds_revenue_lookup: Scalar or string old-framework debt-service-to-revenue threshold lookup used as a fallback when the new IDA-terms condition is not met.
-        lookup_ida_terms_new: String IDA-terms sentinel compared against the Input 6 standard-size threshold mode to select the new-framework lookup path.
-        ci_class_labels_thresholds: Named-axis series of class labels and threshold markers over catalog coordinates, used to resolve the applicable threshold row.
-        ci_ext_debt_service_exports: Named-axis series of external debt service-to-exports values over catalog coordinates, spanning weak-to-strong variants for the threshold grid.
-        ci_ext_debt_service_revenue: Named-axis series of external debt service-to-revenue values over catalog coordinates, spanning weak-to-strong variants for the threshold grid.
-        ci_debt_service_in_percent_of: String label for the debt-service denominator, such as exports or revenue, that heads the applicable threshold table.
-        input6_standard_size_threshold_mode: String selected standard-size threshold mode from Input 6, controlling whether the new IDA-terms lookup or the old-framework fallback is returned.
-        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity heading key used to match the corresponding row in the external thresholds grid.
-        ci_summary_ds_revenue_heading: Scalar debt-service-to-revenue heading key used to match the applicable threshold column in the standard-size table.
-        ci_summary_external_thresholds_grid_heading: Scalar heading key for the external thresholds grid, locating the class-label threshold row.
-        ci_summary_ds_exports_grid_heading: Scalar heading key for the debt-service-to-exports grid, locating the external debt service-to-exports series.
-        ci_summary_ds_revenue_grid_heading: Scalar heading key for the debt-service-to-revenue grid, locating the external debt service-to-revenue series.
+        ci_summary_old_framework_ds_revenue_lookup: Scalar fallback threshold, as a float or str, used when the standard-size threshold mode does not select IDA terms.
+        lookup_ida_terms_new: Scalar IDA terms label compared with the standard-size threshold mode to decide whether the current threshold grid applies.
+        ci_class_labels_thresholds: Named-axis data.Series of class-label threshold strings or nulls over catalog coordinates, used to index the external thresholds grid.
+        ci_ext_debt_service_exports: Named-axis data.Series of external debt service-to-exports values, floats, strings, or nulls over catalog coordinates, supplying the weak-to-strong threshold grid columns.
+        ci_ext_debt_service_revenue: Named-axis data.Series of external debt service-to-revenue values, floats, strings, or nulls over catalog coordinates, supplying the weak-to-strong threshold grid columns.
+        ci_debt_service_in_percent_of: Scalar debt-service denominator selector indicating whether debt service is measured as a percent of revenue.
+        input6_standard_size_threshold_mode: Scalar standard-size threshold mode compared with the IDA terms label to choose between current-grid and old-framework results.
+        ci_summary_debt_carrying_capacity: Scalar debt-carrying-capacity rating label used to select the appropriate threshold row.
+        ci_summary_ds_revenue_heading: Scalar heading key identifying the debt service-to-revenue row in the threshold summary table.
+        ci_summary_external_thresholds_grid_heading: Scalar heading key identifying the external thresholds grid column in the summary table.
+        ci_summary_ds_exports_grid_heading: Scalar heading key identifying the debt service-to-exports grid column in the summary table.
+        ci_summary_ds_revenue_grid_heading: Scalar heading key identifying the debt service-to-revenue grid column in the summary table.
 
     Returns:
-        Applicable debt-service-to-revenue threshold as a float, or an Excel error code string if the lookup raises XlError.
+        The applicable threshold as a float or str, or a string Excel error code when lookup evaluation raises XlError.
     """
     data.CI_CLASS_LABELS_THRESHOLDS.schema.validate(ci_class_labels_thresholds)
     data.CI_EXT_DEBT_SERVICE_EXPORTS.schema.validate(ci_ext_debt_service_exports)
@@ -15409,19 +15412,20 @@ def ci_summary_ds_revenue_applicable(*, ci_summary_old_framework_ds_revenue_look
         return error.code
 
 @publish(data.CI_SUMMARY_INDEX_COMPONENTS.schema, cells=data.CI_SUMMARY_INDEX_COMPONENTS.cells)
-def ci_summary_index_components(*, ci_probit_coefficients: data.Series[float | str | None], ci_summary_components_by_year: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Compute the CI Summary index components table of probit coefficients, ten-year averages, and weighted contributions for each LIC-DSF CI indicator.
+def ci_summary_index_components(*, ci_probit_coefficients: data.Series[float | str | None], ci_summary_components_by_year: data.CiSummaryComponentsByYear) -> data.Series[float | str | None]:
+    """Assemble the CI summary index components table from probit coefficients and per-year CI summary inputs.
 
-    Assemble the CPIA-based CI index scoring components used by the LIC-DSF CI summary.
+    Derive each indicator's CI score coefficients, ten-year average values, and weighted contributions for downstream index scoring.
 
     Args:
-        ci_probit_coefficients: Named-axis `data.Series[float | str | None]` of probit coefficients over the CI indicator and coefficient-variant coordinates, supplying the (A) coefficient row for each indicator.
-        ci_summary_components_by_year: Named-axis `data.Series[float | str | None]` of yearly indicator values over the time-period axis, supplying the raw data from which ten-year average (B) components (2019–2028) are computed.
+        ci_probit_coefficients: Typed data series of CI probit coefficients keyed by probit row label and indicator coordinate (PV of debt to GDP through debt service to exports), supplying the Governance, Growth, Reserves, Reserves^2, FX INCOME3, and World Growth coefficient rows; values may be numeric, text, or None.
+        ci_summary_components_by_year: Typed data series collection of annual CI summary indicator paths (real growth rate, import coverage of reserves, remittances, and world economic growth) over the 2019–2028 time-period axis that feed the ten-year averages.
 
     Returns:
-        A `data.Series[float | str | None]` over the CI summary index coordinate catalog, with one value per indicator and variant giving the computed coefficient, ten-year average, or weighted contribution measure.
+        Typed data series of CI summary index components over the indicator and component-variant coordinates, holding each indicator's rounded negative-average coefficient (A), ten-year average value (B), and weighted contribution (C), with numeric, text, or None values.
     """
     data.CI_PROBIT_COEFFICIENTS.schema.validate(ci_probit_coefficients)
+    data.CI_SUMMARY_COMPONENTS_BY_YEAR.schema.validate(ci_summary_components_by_year)
     _ci_summary_index_components_table_0 = view(ci_probit_coefficients, rows=('Governance',), cols=span(data.INDICATOR_AXIS, 'PV of debt to GDP', 'Debt service to exports'))
     _ci_summary_index_components_table_1 = view(ci_probit_coefficients, rows=('Growth',), cols=span(data.INDICATOR_AXIS, 'PV of debt to GDP', 'Debt service to exports'))
     _ci_summary_index_components_table_2 = view(ci_summary_components_by_year, rows=('Real growth rate \n(in percent)',), cols=span(data.TIME_PERIOD_AXIS, 2019, 2028))
@@ -15504,21 +15508,28 @@ def ci_summary_ci_rating(*, ci_cutoff_weak: float | str, ci_cutoff_strong: float
         return error.code
 
 @publish(data.CI_SUMMARY_COMPONENTS_BY_YEAR.schema, cells=data.CI_SUMMARY_COMPONENTS_BY_YEAR.cells)
-def ci_summary_components_by_year(*, ci_remittances_higher_cutoff: float | str, imported_classification_values: data.Series[float | str | None], ci_summary_gdp_us_dollars_billions: data.Series[float | str | None], ci_summary_remittances_gross_us_dollars_billions: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Compute CI Summary components by year.
+def ci_summary_components_by_year(*, ci_remittances_higher_cutoff: float | str, imported_classification_values: data.Series[float | str | None], ci_summary_gdp_us_dollars_billions: data.CiSummaryGdpUsDollarsBillions, ci_summary_remittances_gross_us_dollars_billions: data.CiSummaryRemittancesGrossUsDollarsBillions, _override: data.CiSummaryComponentsByYear | Unset) -> data.CiSummaryComponentsByYear:
+    """Compute CI summary components by year, applying the remittances-in-percent cutoff formula and otherwise copying imported classification values.
 
-    Assemble the ten-year CI component history aligned to Imported data.
+    Builds the ten-year CI component history aligned to Imported data for downstream CI summary calculations.
 
     Args:
-        ci_remittances_higher_cutoff: Scalar higher cutoff (float or str) capping the remittances-to-GDP percentage; passed through as a scalar, not a series.
-        imported_classification_values: data.Series[float | str | None] of imported classification values indexed by indicator and year, supplying non-remittance component values.
-        ci_summary_gdp_us_dollars_billions: data.Series[float | str | None] of GDP in US dollars billions by year, used as the denominator for the remittances-to-GDP ratio.
-        ci_summary_remittances_gross_us_dollars_billions: data.Series[float | str | None] of gross remittances in US dollars billions by year, used as the numerator for the remittances-to-GDP ratio.
+        ci_remittances_higher_cutoff: Scalar float or str cutoff compared against the remittances-to-GDP percentage to select the remittances value returned.
+        imported_classification_values: Series of per-indicator, per-year imported classification values (float, str, or None) copied for every indicator other than remittances in percent.
+        ci_summary_gdp_us_dollars_billions: Series of GDP in billions of US dollars over the catalog's indicator and year coordinates, used as the denominator of the remittances ratio.
+        ci_summary_remittances_gross_us_dollars_billions: Series of gross remittances in billions of US dollars over the same coordinates, used as the numerator of the remittances ratio.
+        _override: Optional override series supplying per-indicator, per-year values ahead of the formula; unset entries fall through to the computed result.
 
     Returns:
-        data.Series[float | str | None] containing the CI Summary component values by indicator and year, with remittances expressed as a capped percent of GDP.
+        Typed data.CiSummaryComponentsByYear series containing the ten-year CI component history aligned to Imported data.
     """
+    data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.schema.validate(ci_summary_gdp_us_dollars_billions)
+    data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.schema.validate(ci_summary_remittances_gross_us_dollars_billions)
     def formula(indicator: str, time_period: int) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[indicator, time_period]
+            if _displaced is not data.UNSET:
+                return _displaced
         if indicator == 'Remittances\n(in percent)':
             return as_measure((ci_remittances_higher_cutoff if xl_bool(xl_gt(xl_mul(xl_div(ci_summary_remittances_gross_us_dollars_billions[time_period], ci_summary_gdp_us_dollars_billions[time_period]), 100), ci_remittances_higher_cutoff)) else xl_mul(xl_div(ci_summary_remittances_gross_us_dollars_billions[time_period], ci_summary_gdp_us_dollars_billions[time_period]), 100)))
         return as_measure(imported_classification_values[indicator, time_period])
@@ -15788,18 +15799,19 @@ def ci_summary_old_ds_heading(*, ci_debt_service_in_percent_of: str) -> str | in
         return error.code
 
 @publish(key=(), domain=None, cells=data.CI_SUMMARY_DEBT_CARRYING_CAPACITY_VINTAGE_RECONCILED_CELLS)
-def ci_summary_debt_carrying_capacity_vintage_reconciled(*, ci_summary_debt_carrying_capacity_current_vintage: str | int | float | bool, ci_summary_medium: data.Series[str | int | float | bool | None]) -> str | int | float | bool:
-    """Reconcile the debt-carrying-capacity vintage classification for CI Summary against the medium-term classification series.
+def ci_summary_debt_carrying_capacity_vintage_reconciled(*, ci_summary_debt_carrying_capacity_current_vintage: str | int | float | bool, ci_summary_medium: data.CiSummaryMedium) -> str | int | float | bool:
+    """Reconcile the current-vintage debt-carrying-capacity classification with the lagged vintage classifications in the CI summary series.
 
-    Preserve the current-vintage label when it agrees with the previous-vintage classification and otherwise fall back to the two-vintage lag, keeping the reconciled classifier aligned with the new-framework convention.
+    Select the current-vintage classification when it matches the previous vintage; otherwise fall back to the two-vintage lag.
 
     Args:
-        ci_summary_debt_carrying_capacity_current_vintage: Scalar current-vintage debt-carrying-capacity classification label; retained as the reconciled value when it equals the previous-vintage classification in the series.
-        ci_summary_medium: Named-axis series over catalog coordinates carrying the medium-term debt-carrying-capacity classifications, keyed by 'Classification based on the previous vintage' and 'Classification based on the two previous vintage'.
+        ci_summary_debt_carrying_capacity_current_vintage: Scalar current-vintage debt-carrying-capacity classification, compared against the previous-vintage classification.
+        ci_summary_medium: Named-axis CI summary medium series supplying the previous-vintage and two-vintage-lag debt-carrying-capacity classifications.
 
     Returns:
-        Scalar reconciled debt-carrying-capacity vintage classification, or the propagated XlError code string when evaluation fails.
+        Scalar reconciled vintage classification as a string or numeric/Boolean value, or an Excel error code string if evaluation raises an XlError.
     """
+    data.CI_SUMMARY_MEDIUM.schema.validate(ci_summary_medium)
     try:
         return as_measure((ci_summary_debt_carrying_capacity_current_vintage if xl_bool(xl_eq(ci_summary_debt_carrying_capacity_current_vintage, ci_summary_medium['Classification based on the previous vintage'])) else ci_summary_medium['Classification based on the two previous vintage']), 'str')
     except XlError as error:
@@ -20788,18 +20800,19 @@ def in6opt_standard_us_inflation_default(*, baseline_pub_us_inflation_rate_gdp_d
         return error.code
 
 @publish(data.IN7_RESFIN_DOMESTIC_ST.schema, cells=data.IN7_RESFIN_DOMESTIC_ST.cells)
-def in7_resfin_domestic_st(*, in7_resfin_shares: data.Series[float | str | None], input7_residual_params_sparse: float | str) -> data.Series[float | str | None]:
-    """Compute domestic short-term residual financing shares for Input 7.
+def in7_resfin_domestic_st(*, in7_resfin_shares: data.In7ResfinShares, input7_residual_params_sparse: float | str) -> data.Series[float | str | None]:
+    """Computes the Input 7 domestic short-term residual financing share series by column label.
 
-    Derives the domestic short-term residual financing series from user-defined Input 7 shares and sparse residual parameters.
+    Derive the domestic short-term residual financing row from residual financing shares, using the sparse residual parameter fallback for non-user-defined columns.
 
     Args:
-        in7_resfin_shares: A data.Series[float | str | None] of Input 7 residual financing shares keyed by row-7 column labels, providing the external PPG medium- and long-term and domestic medium- and long-term shares used to derive the User defined value.
-        input7_residual_params_sparse: A scalar float or str residual financing parameter used as the fallback when the User defined residual financing value is not numeric.
+        in7_resfin_shares: Named-axis series of residual financing shares over catalog coordinates, including external PPG and domestic medium- and long-term shares used to derive the user-defined domestic short-term balance.
+        input7_residual_params_sparse: Sparse numeric or string scalar residual-financing parameter used when the user-defined domestic short-term balance is not numeric.
 
     Returns:
-        A data.Series[float | str | None] of domestic short-term residual financing values keyed by the same column labels from row 7.
+        A named-axis data series of float, string, or None values keyed by the row 7 column labels, with the user-defined entry computed as one minus the external PPG medium- and long-term and domestic medium- and long-term shares.
     """
+    data.IN7_RESFIN_SHARES.schema.validate(in7_resfin_shares)
     def formula(indicator: str) -> float | str | None:
         if indicator == 'User defined':
             return as_measure(xl_sub(xl_sub(1, in7_resfin_shares['External PPG medium and long-term', indicator]), in7_resfin_shares['Domestic medium and long-term', indicator]))
@@ -20809,19 +20822,24 @@ def in7_resfin_domestic_st(*, in7_resfin_shares: data.Series[float | str | None]
     return data.IN7_RESFIN_DOMESTIC_ST.collect((coord, in7_resfin_domestic_st[coord]) for coord in data.IN7_RESFIN_DOMESTIC_ST.required)
 
 @publish(data.IN7_RESFIN_SHARES.schema, cells=data.IN7_RESFIN_SHARES.cells)
-def in7_resfin_shares(*, ext_debt_marginal_share_domestic_mlt_residual_financing: float | str, ext_debt_marginal_share_external_ppg_mlt_residual_financing: float | str) -> data.Series[float | str | None]:
-    """Compute default and user-defined public-DSA shares of marginal residual financing by instrument.
+def in7_resfin_shares(*, ext_debt_marginal_share_domestic_mlt_residual_financing: float | str, ext_debt_marginal_share_external_ppg_mlt_residual_financing: float | str, _override: data.In7ResfinShares | Unset) -> data.In7ResfinShares:
+    """Assemble the Input 7 residual-financing share table from marginal default shares.
 
-    Build the Input 7 residual-financing share series used by the LIC-DSF public DSA calculations.
+    Populate the public-DSA shares of marginal residual financing by instrument, using the supplied marginal shares where given and falling back to catalog defaults otherwise.
 
     Args:
-        ext_debt_marginal_share_domestic_mlt_residual_financing: Scalar domestic medium- and long-term marginal residual-financing share as a float or string-coded override.
-        ext_debt_marginal_share_external_ppg_mlt_residual_financing: Scalar external PPG medium- and long-term marginal residual-financing share as a float or string-coded override.
+        ext_debt_marginal_share_domestic_mlt_residual_financing: Scalar share (fraction or workbook-style string) of marginal residual financing attributed to domestic medium- and long-term debt in the default variant.
+        ext_debt_marginal_share_external_ppg_mlt_residual_financing: Scalar share (fraction or workbook-style string) of marginal residual financing attributed to external PPG medium- and long-term debt in the default variant.
+        _override: Optional data.In7ResfinShares dataclass of series supplying displaced cell values that take precedence over the computed defaults when set.
 
     Returns:
-        A `data.Series[float | str | None]` of default and user-defined public-DSA shares of marginal residual financing by instrument.
+        A data.In7ResfinShares dataclass of named-axis series giving the default and user-defined shares of marginal residual financing for every required instrument and variant coordinate.
     """
     def formula(instrument: str, variant: str) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[instrument, variant]
+            if _displaced is not data.UNSET:
+                return _displaced
         if instrument == 'External PPG medium and long-term' and variant == 'Default':
             return as_measure(ext_debt_marginal_share_external_ppg_mlt_residual_financing)
         elif instrument == 'Domestic medium and long-term' and variant == 'Default':
@@ -20832,17 +20850,18 @@ def in7_resfin_shares(*, ext_debt_marginal_share_domestic_mlt_residual_financing
     return data.IN7_RESFIN_SHARES.collect((coord, in7_resfin_shares[coord]) for coord in data.IN7_RESFIN_SHARES.required)
 
 @publish(data.IN7_RESFIN_SHARES_EFFECTIVE.schema, cells=data.IN7_RESFIN_SHARES_EFFECTIVE.cells)
-def in7_resfin_shares_effective(*, in7_resfin_shares: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Return effective public-DSA shares of marginal residual financing by instrument.
+def in7_resfin_shares_effective(*, in7_resfin_shares: data.In7ResfinShares) -> data.Series[float | str | None]:
+    """Compute effective marginal residual-financing shares from user-defined or default values.
 
-    Resolve each instrument's residual financing share, preferring numeric user-defined values over defaults.
+    Selects each instrument's numeric user-defined share when available, otherwise its default, for use in the public-DSA residual-financing calculation.
 
     Args:
-        in7_resfin_shares: Series of residual financing shares by instrument, where numeric entries are user-defined overrides and non-numeric entries fall back to the default share.
+        in7_resfin_shares: Typed series of residual-financing shares indexed by instrument, containing the user-defined and default share values used to choose each effective share.
 
     Returns:
-        Series of effective residual financing shares by instrument, carrying the numeric user-defined value when available and otherwise the default share.
+        Typed series of effective shares over the effective-share coordinate, with float values where available and string or None entries where the selected share is nonnumeric or absent.
     """
+    data.IN7_RESFIN_SHARES.schema.validate(in7_resfin_shares)
     def formula(instrument: str) -> float | str | None:
         return as_measure((in7_resfin_shares[instrument, 'User defined'] if xl_bool(xl_isnumber(lambda: in7_resfin_shares[instrument, 'User defined'])) else in7_resfin_shares[instrument, 'Default']))
 
@@ -20937,20 +20956,25 @@ def in7_resfin_ext_mlt_effective(*, in7_resfin_ext_mlt: data.In7ResfinExtMlt) ->
     return data.IN7_RESFIN_EXT_MLT_EFFECTIVE.collect(evaluate(formula, data.IN7_RESFIN_EXT_MLT_EFFECTIVE.required))
 
 @publish(data.IN7_RESFIN_DOM_MLT.schema, cells=data.IN7_RESFIN_DOM_MLT.cells)
-def in7_resfin_dom_mlt(*, input5_residual_terms_average_grace_period_on_new_debt_rounded_average: int | str, input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: data.Series[float | str | None], input5_residual_terms_average_maturity_of_new_debt_rounded_average: int | str) -> data.Series[float | str | None]:
-    """Builds the domestic-MLT residual-terms series from Input 7 rounded averages by indicator.
+def in7_resfin_dom_mlt(*, input5_residual_terms_average_grace_period_on_new_debt_rounded_average: int | str, input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: data.Series[float | str | None], input5_residual_terms_average_maturity_of_new_debt_rounded_average: int | str, _override: data.In7ResfinDomMlt | Unset) -> data.In7ResfinDomMlt:
+    """Builds the domestic-MLT residual-terms series from Input 5 financing assumptions and any supplied overrides.
 
-    Supplies default and user-defined public-DSA domestic-MLT residual terms for residual financing calculations.
+    Populates the public-DSA domestic-MLT residual-terms table by indicator and variant from the rounded average grace period, real interest rate, and maturity inputs.
 
     Args:
-        input5_residual_terms_average_grace_period_on_new_debt_rounded_average: Rounded average grace period on new domestic MLT debt, supplied as a scalar integer or string from the Input 7 residual-terms input.
-        input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: Named-axis series over catalog coordinates of the rounded average real interest rate on new domestic MLT debt, used to derive the default domestic-MLT interest-rate measure.
-        input5_residual_terms_average_maturity_of_new_debt_rounded_average: Rounded average maturity, including grace period, of new domestic MLT debt, supplied as a scalar integer or string from the Input 7 residual-terms input.
+        input5_residual_terms_average_grace_period_on_new_debt_rounded_average: Scalar rounded average grace period, in years, on new domestic MLT debt; may also be a string placeholder.
+        input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: Named-axis series of rounded average real interest rates on new domestic MLT debt, indexed by debt instrument and tolerant of string or missing values; the Domestic MLT debt entry is divided by 100.
+        input5_residual_terms_average_maturity_of_new_debt_rounded_average: Scalar rounded average maturity, in years, of new domestic MLT debt; may also be a string placeholder.
+        _override: Optional override series or dataclass supplying precomputed domestic-MLT residual-term values by indicator and variant; entries left unset fall back to the formula-derived values.
 
     Returns:
-        A data.Series[float | str | None] of default and user-defined public-DSA domestic-MLT residual terms by indicator.
+        A data.In7ResfinDomMlt dataclass of series containing the default and user-defined domestic-MLT residual terms by indicator.
     """
     def formula(indicator: str, variant: str) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[indicator, variant]
+            if _displaced is not data.UNSET:
+                return _displaced
         if indicator == 'Avg. real interest rate on new borrowing' and variant == 'Default':
             return as_measure(xl_div(input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average['Domestic MLT debt'], 100))
         elif indicator == 'Avg. maturity (incl. grace period)' and variant == 'Default':
@@ -20963,35 +20987,41 @@ def in7_resfin_dom_mlt(*, input5_residual_terms_average_grace_period_on_new_debt
     return data.IN7_RESFIN_DOM_MLT.collect((coord, in7_resfin_dom_mlt[coord]) for coord in data.IN7_RESFIN_DOM_MLT.required)
 
 @publish(data.IN7_RESFIN_DOM_MLT_EFFECTIVE.schema, cells=data.IN7_RESFIN_DOM_MLT_EFFECTIVE.cells)
-def in7_resfin_dom_mlt_effective(*, in7_resfin_dom_mlt: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Choose the effective public-DSA domestic-MLT residual term for each indicator.
+def in7_resfin_dom_mlt_effective(*, in7_resfin_dom_mlt: data.In7ResfinDomMlt) -> data.Series[float | str | None]:
+    """Resolve effective public-DSA domestic-MLT residual financing terms per indicator.
 
-    Resolve each indicator's residual term to its numeric user-defined value when available and its default term otherwise.
+    Select each indicator's numeric user-defined domestic-MLT residual term when supplied, otherwise fall back to the template default.
 
     Args:
-        in7_resfin_dom_mlt: Per-indicator user-defined domestic-MLT residual terms; entries that are not numeric are superseded by the corresponding default.
+        in7_resfin_dom_mlt: Typed coordinate series of Input 7 domestic-MLT residual financing terms, indexed by indicator and by the 'User defined' and 'Default' value columns.
 
     Returns:
-        Per-indicator effective public-DSA domestic-MLT residual terms, carrying the user-defined value where numeric and the default otherwise.
+        Typed series of effective domestic-MLT residual terms over the same indicator coordinates, holding the numeric user-defined value where given and the default value otherwise (which may be a float, a string label, or None).
     """
+    data.IN7_RESFIN_DOM_MLT.schema.validate(in7_resfin_dom_mlt)
     def formula(indicator: str) -> float | str | None:
         return as_measure((in7_resfin_dom_mlt[indicator, 'User defined'] if xl_bool(xl_isnumber(lambda: in7_resfin_dom_mlt[indicator, 'User defined'])) else in7_resfin_dom_mlt[indicator, 'Default']))
 
     return data.IN7_RESFIN_DOM_MLT_EFFECTIVE.collect(evaluate(formula, data.IN7_RESFIN_DOM_MLT_EFFECTIVE.required))
 
 @publish(data.IN7_RESFIN_DOM_ST_INTEREST.schema, cells=data.IN7_RESFIN_DOM_ST_INTEREST.cells)
-def in7_resfin_dom_st_interest(*, input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Compute the domestic short-term residual interest rate series.
+def in7_resfin_dom_st_interest(*, input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: data.Series[float | str | None], _override: data.In7ResfinDomStInterest | Unset) -> data.In7ResfinDomStInterest:
+    """Compute the residual-financing domestic short-term interest rate series from the Input 5 rounded average real interest rate on new debt.
 
-    Derive the public-DSA domestic short-term residual interest rate from the rounded Input 5 average real interest rate on new debt, for use in residual financing.
+    Derives the default domestic short-term residual interest rate by dividing the rounded average real interest rate on new debt by 100, and propagates it across the inverse-tree coordinate variants with optional overrides.
 
     Args:
-        input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: Keyword-only data.Series[float | str | None] of the Input 5 residual-terms average real interest rate on new debt (rounded), indexed over catalog coordinates; its 'Domestic short-term debt' entry is the rate divided by 100 to yield the default domestic short-term residual interest rate.
+        input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average: data.Series[float | str | None] series of rounded average real interest rates on new debt by residual-financing term variant, supplying the 'Domestic short-term debt' component used for the Default variant.
+        _override: data.In7ResfinDomStInterest override series; when provided, its per-indicator and per-variant values replace the computed default and derived variants.
 
     Returns:
-        data.Series[float | str | None] of the default and user-defined public-DSA domestic short-term residual interest rate, one value per catalog coordinate.
+        data.In7ResfinDomStInterest series containing the default and user-defined public-DSA domestic short-term residual interest rates by indicator and variant.
     """
     def formula(indicator: str, variant: str) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[indicator, variant]
+            if _displaced is not data.UNSET:
+                return _displaced
         if variant == 'Default':
             return as_measure(xl_div(input5_residual_terms_average_real_interest_rate_on_new_debt_rounded_average['Domestic short-term debt'], 100))
         return as_measure(in7_resfin_dom_st_interest[indicator, 'Default'])
@@ -21000,17 +21030,18 @@ def in7_resfin_dom_st_interest(*, input5_residual_terms_average_real_interest_ra
     return data.IN7_RESFIN_DOM_ST_INTEREST.collect((coord, in7_resfin_dom_st_interest[coord]) for coord in data.IN7_RESFIN_DOM_ST_INTEREST.required)
 
 @publish(key=(), domain=None, cells=data.IN7_RESFIN_DOM_ST_INTEREST_EFFECTIVE_CELLS)
-def in7_resfin_dom_st_interest_effective(*, in7_resfin_dom_st_interest: data.Series[float | str | None]) -> float | str:
-    """Resolve the effective domestic short-term residual interest rate.
+def in7_resfin_dom_st_interest_effective(*, in7_resfin_dom_st_interest: data.In7ResfinDomStInterest) -> float | str:
+    """Resolve the effective domestic short-term residual-financing real interest rate from the Input 7 series.
 
-    Selects the user-defined domestic short-term residual rate when it is numeric, otherwise the default value.
+    Select the user-defined average real interest rate when it holds a numeric value, otherwise fall back to the default rate.
 
     Args:
-        in7_resfin_dom_st_interest: Named-axis series over catalog coordinates holding the domestic short-term residual interest rate, with 'Avg. real interest rate' as the coordinate and 'User defined' and 'Default' as catalog members.
+        in7_resfin_dom_st_interest: Typed named-axis series of Input 7 residual-financing domestic short-term interest rates, indexed by rate measure ('Avg. real interest rate') and value class ('User defined', 'Default').
 
     Returns:
-        Effective rate as a float when the user-defined value is numeric, or the XlError code string when the lookup fails.
+        Numeric effective real interest rate as a float, or the Excel error code string if the selected cell raises an evaluation error.
     """
+    data.IN7_RESFIN_DOM_ST_INTEREST.schema.validate(in7_resfin_dom_st_interest)
     try:
         return as_measure((in7_resfin_dom_st_interest['Avg. real interest rate', 'User defined'] if xl_bool(xl_isnumber(lambda: in7_resfin_dom_st_interest['Avg. real interest rate', 'User defined'])) else in7_resfin_dom_st_interest['Avg. real interest rate', 'Default']))
     except XlError as error:
@@ -23074,35 +23105,45 @@ def c4_market_instruments(*, input4_grace_period: data.Input4GracePeriod, input4
     return data.C4_MARKET_INSTRUMENTS.collect(evaluate(formula, data.C4_MARKET_INSTRUMENTS.required))
 
 @publish(data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.schema, cells=data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.cells)
-def ci_summary_gdp_us_dollars_billions(*, imported_classification_values: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Extracts GDP (USD, billions) from imported classification values into a CI summary series.
+def ci_summary_gdp_us_dollars_billions(*, imported_classification_values: data.Series[float | str | None], _override: data.CiSummaryGdpUsDollarsBillions | Unset) -> data.CiSummaryGdpUsDollarsBillions:
+    """Compute the CI Summary GDP in USD billions series by projecting the imported GDP classification value onto the target coordinates.
 
-    Produces a CI summary series of GDP in billions of US dollars from imported classification values.
+    Populates `data.CiSummaryGdpUsDollarsBillions` from the imported classification GDP entry so downstream CI Summary calculations can read GDP in USD billions per time period.
 
     Args:
-        imported_classification_values: Imported classification values as a data.Series of float, str, or None, indexed by catalog coordinates.
+        imported_classification_values: Imported classification values as a labeled `data.Series[float | str | None]`; the `'GDP (USD, billions)'` entry is selected for each required time period and coerced to a measure, with non-numeric or blank entries propagated as-is.
+        _override: Optional `data.CiSummaryGdpUsDollarsBillions` override series or `Unset`; where an override value is present for a time period it replaces the value computed from the imported classifications, and `Unset` entries fall back to the imported value.
 
     Returns:
-        A data.Series of float, str, or None representing GDP in billions of US dollars.
+        A `data.CiSummaryGdpUsDollarsBillions` series over catalog coordinates holding the resolved GDP in USD billions for every required time period.
     """
     def formula(time_period: int) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[time_period]
+            if _displaced is not data.UNSET:
+                return _displaced
         return as_measure(imported_classification_values['GDP (USD, billions)', time_period])
 
     return data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.collect(evaluate(formula, data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.required))
 
 @publish(data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.schema, cells=data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.cells)
-def ci_summary_remittances_gross_us_dollars_billions(*, imported_classification_values: data.Series[float | str | None]) -> data.Series[float | str | None]:
-    """Compute CI Summary remittances gross US dollars billions from imported classification values.
+def ci_summary_remittances_gross_us_dollars_billions(*, imported_classification_values: data.Series[float | str | None], _override: data.CiSummaryRemittancesGrossUsDollarsBillions | Unset) -> data.CiSummaryRemittancesGrossUsDollarsBillions:
+    """Compute the CI Summary gross remittances in billions of US dollars series.
 
-    Reproject the imported Remittances series into the CI Summary remittances-gross-US-dollars-billions coordinate space.
+    Resolves each time period of the remittances series by returning the override value where supplied and otherwise classifying the imported value as a data measure.
 
     Args:
-        imported_classification_values: Keyword-only typed data series of imported classification values over catalog coordinates, with float, str, or None entries; the Remittances slice provides the per-period source measures.
+        imported_classification_values: A named-axis data series of imported classification values indexed over catalog coordinates, holding per-period entries that are floats, strings, or nulls.
+        _override: A data series of override values for the CI Summary gross remittances in billions of US dollars; periods left unset fall through to the imported classification values.
 
     Returns:
-        A typed data.Series[float | str | None] holding CI Summary remittances gross US dollars billions across the required catalog coordinates, using the imported Remittances measures or None for blanks.
+        The typed data.CiSummaryRemittancesGrossUsDollarsBillions series of gross remittances in billions of US dollars, one value per required catalog period.
     """
     def formula(time_period: int) -> float | str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[time_period]
+            if _displaced is not data.UNSET:
+                return _displaced
         return as_measure(imported_classification_values['Remittances', time_period])
 
     return data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.collect(evaluate(formula, data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.required))
@@ -23434,18 +23475,23 @@ def c4_mkt_fin_net_non_debt_creating_flows_fdi_gdp_ratio_by_row(*, input6_tailor
     return data.C4_MKT_FIN_NET_NON_DEBT_CREATING_FLOWS_FDI_GDP_RATIO_BY_ROW.collect(evaluate(formula, data.C4_MKT_FIN_NET_NON_DEBT_CREATING_FLOWS_FDI_GDP_RATIO_BY_ROW.required))
 
 @publish(data.CI_SUMMARY_MEDIUM.schema, cells=data.CI_SUMMARY_MEDIUM.cells)
-def ci_summary_medium(*, imported_composite_indicator: data.Series[str | int | float | bool | None]) -> data.Series[str | int | float | bool | None]:
-    """Computes the CI summary medium series from the imported composite indicator.
+def ci_summary_medium(*, imported_composite_indicator: data.Series[str | int | float | bool | None], _override: data.CiSummaryMedium | Unset) -> data.CiSummaryMedium:
+    """Populate the CI Summary medium series from imported composite indicators and optional overrides.
 
-    Derives the CI summary medium by selecting the appropriate vintage year from the imported composite indicator based on the indicator label.
+    Select the appropriate 2024 or 2025 imported composite-indicator value per CI Summary coordinate, apply any per-indicator override, and collect the result.
 
     Args:
-        imported_composite_indicator: The imported composite indicator series (graph-coverage chrome, not a public series) indexed by year, providing values for 2024 and 2025 that are selected based on the indicator label.
+        imported_composite_indicator: Named-axis data.Series of str, int, float, bool, or None values over catalog coordinates, used as the imported composite-indicator source; this is graph-coverage/lookup chrome rather than a public series, with 2024 and 2025 coordinates supplying classification values.
+        _override: Typed data.CiSummaryMedium series or Unset sentinel providing per-indicator override values; set entries take precedence over the imported-indicator lookup, while Unset leaves the computed value in place.
 
     Returns:
-        A data.Series[str | int | float | bool | None] containing the CI summary medium values, where each value is the 2024 or 2025 entry from the imported composite indicator as determined by the indicator label.
+        A data.CiSummaryMedium series keyed by CI Summary indicator coordinate, containing string-classified values from the imported composite indicator—2024 for the previous-vintage classification and 2025 otherwise—with non-Unset override entries substituted.
     """
-    def formula(indicator: str) -> str | int | float | bool | None:
+    def formula(indicator: str) -> str | None:
+        if _override is not data.UNSET:
+            _displaced = _override[indicator]
+            if _displaced is not data.UNSET:
+                return _displaced
         if indicator == 'Classification based on the previous vintage':
             return as_measure(imported_composite_indicator[2024], 'str')
         return as_measure(imported_composite_indicator[2025], 'str')

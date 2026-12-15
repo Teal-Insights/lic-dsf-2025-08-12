@@ -7,6 +7,439 @@ from .excel import coerce_input_measure, require_input_domain
 from .tensor import TensorSchema, UNSET, Unset
 
 
+def _check_blend_ibrd_group_a_pricing(blend_ibrd_group_a_pricing: float | str) -> float | str:
+    """Validate `blend_ibrd_group_a_pricing` before the model reads it."""
+    blend_ibrd_group_a_pricing = coerce_input_measure(
+        blend_ibrd_group_a_pricing,
+        dtype="float",
+        series_id="blend_ibrd_group_a_pricing",
+    )
+    require_input_domain(blend_ibrd_group_a_pricing, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="blend_ibrd_group_a_pricing")
+    return blend_ibrd_group_a_pricing
+
+
+def _check_blend_sofr_swap_curve(
+    blend_sofr_swap_curve: data.BlendSofrSwapCurve,
+) -> data.BlendSofrSwapCurve:
+    """Validate `blend_sofr_swap_curve` before the model reads it."""
+    data.BLEND_SOFR_SWAP_CURVE.schema.validate(blend_sofr_swap_curve)
+    blend_sofr_swap_curve = coerce_input_measure(
+        blend_sofr_swap_curve,
+        dtype="float",
+        series_id="blend_sofr_swap_curve",
+    )
+    for coordinate in data.BLEND_SOFR_SWAP_CURVE.required:
+        require_input_domain(blend_sofr_swap_curve[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="blend_sofr_swap_curve" + repr(coordinate))
+    return blend_sofr_swap_curve
+
+
+def _check_classification_cpia_reported_values(
+    classification_cpia_reported_values: data.ClassificationCpiaReportedValues,
+) -> data.ClassificationCpiaReportedValues:
+    """Validate `classification_cpia_reported_values` before the model reads it."""
+    data.CLASSIFICATION_CPIA_REPORTED_VALUES.schema.validate(classification_cpia_reported_values)
+    classification_cpia_reported_values = coerce_input_measure(
+        classification_cpia_reported_values,
+        dtype="float",
+        series_id="classification_cpia_reported_values",
+    )
+    for coordinate in data.CLASSIFICATION_CPIA_REPORTED_VALUES.required:
+        require_input_domain(classification_cpia_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_cpia_reported_values" + repr(coordinate))
+    return classification_cpia_reported_values
+
+
+def _check_classification_growth_reported_values(
+    classification_growth_reported_values: data.ClassificationGrowthReportedValues,
+) -> data.ClassificationGrowthReportedValues:
+    """Validate `classification_growth_reported_values` before the model reads it."""
+    data.CLASSIFICATION_GROWTH_REPORTED_VALUES.schema.validate(classification_growth_reported_values)
+    classification_growth_reported_values = coerce_input_measure(
+        classification_growth_reported_values,
+        dtype="float",
+        series_id="classification_growth_reported_values",
+    )
+    for coordinate in data.CLASSIFICATION_GROWTH_REPORTED_VALUES.required:
+        require_input_domain(classification_growth_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_reported_values" + repr(coordinate))
+    return classification_growth_reported_values
+
+
+def _check_classification_growth_actual_values(
+    classification_growth_actual_values: data.ClassificationGrowthActualValues,
+) -> data.ClassificationGrowthActualValues:
+    """Validate `classification_growth_actual_values` before the model reads it."""
+    data.CLASSIFICATION_GROWTH_ACTUAL_VALUES.schema.validate(classification_growth_actual_values)
+    classification_growth_actual_values = coerce_input_measure(
+        classification_growth_actual_values,
+        dtype="float",
+        series_id="classification_growth_actual_values",
+    )
+    for coordinate in data.CLASSIFICATION_GROWTH_ACTUAL_VALUES.required:
+        require_input_domain(classification_growth_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_actual_values" + repr(coordinate))
+    return classification_growth_actual_values
+
+
+def _check_classification_reserves_reported_values(
+    classification_reserves_reported_values: data.ClassificationReservesReportedValues,
+) -> data.ClassificationReservesReportedValues:
+    """Validate `classification_reserves_reported_values` before the model reads it."""
+    data.CLASSIFICATION_RESERVES_REPORTED_VALUES.schema.validate(classification_reserves_reported_values)
+    classification_reserves_reported_values = coerce_input_measure(
+        classification_reserves_reported_values,
+        dtype="float",
+        series_id="classification_reserves_reported_values",
+    )
+    for coordinate in data.CLASSIFICATION_RESERVES_REPORTED_VALUES.required:
+        require_input_domain(classification_reserves_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_reserves_reported_values" + repr(coordinate))
+    return classification_reserves_reported_values
+
+
+def _check_classification_reserves_actual_values(
+    classification_reserves_actual_values: data.ClassificationReservesActualValues,
+) -> data.ClassificationReservesActualValues:
+    """Validate `classification_reserves_actual_values` before the model reads it."""
+    data.CLASSIFICATION_RESERVES_ACTUAL_VALUES.schema.validate(classification_reserves_actual_values)
+    classification_reserves_actual_values = coerce_input_measure(
+        classification_reserves_actual_values,
+        dtype="float",
+        series_id="classification_reserves_actual_values",
+    )
+    for coordinate in data.CLASSIFICATION_RESERVES_ACTUAL_VALUES.required:
+        require_input_domain(classification_reserves_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_reserves_actual_values" + repr(coordinate))
+    return classification_reserves_actual_values
+
+
+def _check_classification_remittances_reported_values(
+    classification_remittances_reported_values: data.ClassificationRemittancesReportedValues,
+) -> data.ClassificationRemittancesReportedValues:
+    """Validate `classification_remittances_reported_values` before the model reads it."""
+    data.CLASSIFICATION_REMITTANCES_REPORTED_VALUES.schema.validate(classification_remittances_reported_values)
+    classification_remittances_reported_values = coerce_input_measure(
+        classification_remittances_reported_values,
+        dtype="float",
+        series_id="classification_remittances_reported_values",
+    )
+    for coordinate in data.CLASSIFICATION_REMITTANCES_REPORTED_VALUES.required:
+        require_input_domain(classification_remittances_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_remittances_reported_values" + repr(coordinate))
+    return classification_remittances_reported_values
+
+
+def _check_classification_remittances_actual_values(
+    classification_remittances_actual_values: data.ClassificationRemittancesActualValues,
+) -> data.ClassificationRemittancesActualValues:
+    """Validate `classification_remittances_actual_values` before the model reads it."""
+    data.CLASSIFICATION_REMITTANCES_ACTUAL_VALUES.schema.validate(classification_remittances_actual_values)
+    classification_remittances_actual_values = coerce_input_measure(
+        classification_remittances_actual_values,
+        dtype="float",
+        series_id="classification_remittances_actual_values",
+    )
+    for coordinate in data.CLASSIFICATION_REMITTANCES_ACTUAL_VALUES.required:
+        require_input_domain(classification_remittances_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_remittances_actual_values" + repr(coordinate))
+    return classification_remittances_actual_values
+
+
+def _check_classification_world_growth_reported_values(
+    classification_world_growth_reported_values: data.ClassificationWorldGrowthReportedValues,
+) -> data.ClassificationWorldGrowthReportedValues:
+    """Validate `classification_world_growth_reported_values` before the model reads it."""
+    data.CLASSIFICATION_WORLD_GROWTH_REPORTED_VALUES.schema.validate(classification_world_growth_reported_values)
+    classification_world_growth_reported_values = coerce_input_measure(
+        classification_world_growth_reported_values,
+        dtype="float",
+        series_id="classification_world_growth_reported_values",
+    )
+    for coordinate in data.CLASSIFICATION_WORLD_GROWTH_REPORTED_VALUES.required:
+        require_input_domain(classification_world_growth_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_world_growth_reported_values" + repr(coordinate))
+    return classification_world_growth_reported_values
+
+
+def _check_classification_ifs_code(classification_ifs_code: int | str) -> int | str:
+    """Validate `classification_ifs_code` before the model reads it."""
+    classification_ifs_code = coerce_input_measure(
+        classification_ifs_code,
+        dtype="int",
+        series_id="classification_ifs_code",
+    )
+    require_input_domain(classification_ifs_code, {"between": {"min": 1, "max": 9999}}, series_id="classification_ifs_code")
+    return classification_ifs_code
+
+
+def _check_classification_iso_alpha3(classification_iso_alpha3: str) -> str:
+    """Validate `classification_iso_alpha3` before the model reads it."""
+    classification_iso_alpha3 = coerce_input_measure(
+        classification_iso_alpha3,
+        dtype="string",
+        series_id="classification_iso_alpha3",
+    )
+    require_input_domain(classification_iso_alpha3, {"enum": frozenset({"AFG", "BDI", "BEN", "BFA", "BGD", "BTN", "CAF", "CIV", "CMR", "COD", "COG", "COM", "CPV", "DJI", "DMA", "ERI", "ETH", "FSM", "GHA", "GIN", "GMB", "GNB", "GRD", "GUY", "HND", "HTI", "KEN", "KGZ", "KHM", "KIR", "LAO", "LBR", "LCA", "LSO", "MDA", "MDG", "MDV", "MHL", "MLI", "MMR", "MOZ", "MRT", "MWI", "NER", "NIC", "NPL", "PNG", "RWA", "SDN", "SEN", "SLB", "SLE", "SOM", "SSD", "STP", "TCD", "TGO", "TJK", "TLS", "TON", "TUV", "TZA", "UGA", "UZB", "VCT", "VUT", "WSM", "YEM", "ZMB", "ZWE"})}, series_id="classification_iso_alpha3")
+    return classification_iso_alpha3
+
+
+def _check_classification_country_name(classification_country_name: str) -> str:
+    """Validate `classification_country_name` before the model reads it."""
+    classification_country_name = coerce_input_measure(
+        classification_country_name,
+        dtype="string",
+        series_id="classification_country_name",
+    )
+    require_input_domain(classification_country_name, {"enum": frozenset({"Cote d'Ivoire", "Afghanistan", "Bangladesh", "Benin", "Bhutan", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", "Cameroon", "Central African Republic", "Chad", "Comoros", "Congo, DR", "Congo, Republic of", "Djibouti", "Dominica", "Eritrea", "Ethiopia", "Gambia, The", "Ghana", "Grenada", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Kenya", "Kiribati", "Kyrgyz Republic", "Lao PDR", "Lesotho", "Liberia", "Madagascar", "Malawi", "Maldives", "Mali", "Marshall Islands", "Mauritania", "Micronesia", "Moldova", "Mozambique", "Myanmar", "Nepal", "Nicaragua", "Niger", "Papua New Guinea", "Rwanda", "Samoa", "Sao Tome & Principe", "Senegal", "Sierra Leone", "Solomon Islands", "Somalia", "South Sudan", "St. Lucia", "St. Vincent & the Grenadines", "Sudan", "Tajikistan", "Tanzania", "Timor-Leste", "Togo", "Tonga", "Tuvalu", "Uganda", "Uzbekistan", "Vanuatu", "Yemen, Republic of", "Zambia", "Zimbabwe"})}, series_id="classification_country_name")
+    return classification_country_name
+
+
+def _check_classification_classification_final(classification_classification_final: str) -> str:
+    """Validate `classification_classification_final` before the model reads it."""
+    classification_classification_final = coerce_input_measure(
+        classification_classification_final,
+        dtype="string",
+        series_id="classification_classification_final",
+    )
+    require_input_domain(classification_classification_final, {"enum": frozenset({"M", "S", "W"})}, series_id="classification_classification_final")
+    return classification_classification_final
+
+
+def _check_classification_classification_current_vintage(
+    classification_classification_current_vintage: str,
+) -> str:
+    """Validate `classification_classification_current_vintage` before the model reads it."""
+    classification_classification_current_vintage = coerce_input_measure(
+        classification_classification_current_vintage,
+        dtype="string",
+        series_id="classification_classification_current_vintage",
+    )
+    require_input_domain(classification_classification_current_vintage, {"enum": frozenset({"M", "S", "W"})}, series_id="classification_classification_current_vintage")
+    return classification_classification_current_vintage
+
+
+def _check_classification_classification_previous_vintage(
+    classification_classification_previous_vintage: str,
+) -> str:
+    """Validate `classification_classification_previous_vintage` before the model reads it."""
+    classification_classification_previous_vintage = coerce_input_measure(
+        classification_classification_previous_vintage,
+        dtype="string",
+        series_id="classification_classification_previous_vintage",
+    )
+    require_input_domain(classification_classification_previous_vintage, {"enum": frozenset({"M", "S", "W"})}, series_id="classification_classification_previous_vintage")
+    return classification_classification_previous_vintage
+
+
+def _check_classification_classification_final_previous(
+    classification_classification_final_previous: str,
+) -> str:
+    """Validate `classification_classification_final_previous` before the model reads it."""
+    classification_classification_final_previous = coerce_input_measure(
+        classification_classification_final_previous,
+        dtype="string",
+        series_id="classification_classification_final_previous",
+    )
+    require_input_domain(classification_classification_final_previous, {"enum": frozenset({"M", "S", "W"})}, series_id="classification_classification_final_previous")
+    return classification_classification_final_previous
+
+
+def _check_classification_current_ci_score_current_vintage(
+    classification_current_ci_score_current_vintage: float | str,
+) -> float | str:
+    """Validate `classification_current_ci_score_current_vintage` before the model reads it."""
+    classification_current_ci_score_current_vintage = coerce_input_measure(
+        classification_current_ci_score_current_vintage,
+        dtype="float",
+        series_id="classification_current_ci_score_current_vintage",
+    )
+    require_input_domain(classification_current_ci_score_current_vintage, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_ci_score_current_vintage")
+    return classification_current_ci_score_current_vintage
+
+
+def _check_classification_current_ci_score_previous_vintage(
+    classification_current_ci_score_previous_vintage: float | str,
+) -> float | str:
+    """Validate `classification_current_ci_score_previous_vintage` before the model reads it."""
+    classification_current_ci_score_previous_vintage = coerce_input_measure(
+        classification_current_ci_score_previous_vintage,
+        dtype="float",
+        series_id="classification_current_ci_score_previous_vintage",
+    )
+    require_input_domain(classification_current_ci_score_previous_vintage, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_ci_score_previous_vintage")
+    return classification_current_ci_score_previous_vintage
+
+
+def _check_classification_current_ci_score_2_vintages_ago(
+    classification_current_ci_score_2_vintages_ago: float | str,
+) -> float | str:
+    """Validate `classification_current_ci_score_2_vintages_ago` before the model reads it."""
+    classification_current_ci_score_2_vintages_ago = coerce_input_measure(
+        classification_current_ci_score_2_vintages_ago,
+        dtype="float",
+        series_id="classification_current_ci_score_2_vintages_ago",
+    )
+    require_input_domain(classification_current_ci_score_2_vintages_ago, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_ci_score_2_vintages_ago")
+    return classification_current_ci_score_2_vintages_ago
+
+
+def _check_classification_current_cpia(classification_current_cpia: float | str) -> float | str:
+    """Validate `classification_current_cpia` before the model reads it."""
+    classification_current_cpia = coerce_input_measure(
+        classification_current_cpia,
+        dtype="float",
+        series_id="classification_current_cpia",
+    )
+    require_input_domain(classification_current_cpia, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_cpia")
+    return classification_current_cpia
+
+
+def _check_classification_current_growth(classification_current_growth: float | str) -> float | str:
+    """Validate `classification_current_growth` before the model reads it."""
+    classification_current_growth = coerce_input_measure(
+        classification_current_growth,
+        dtype="float",
+        series_id="classification_current_growth",
+    )
+    require_input_domain(classification_current_growth, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_growth")
+    return classification_current_growth
+
+
+def _check_classification_current_reserves(
+    classification_current_reserves: float | str,
+) -> float | str:
+    """Validate `classification_current_reserves` before the model reads it."""
+    classification_current_reserves = coerce_input_measure(
+        classification_current_reserves,
+        dtype="float",
+        series_id="classification_current_reserves",
+    )
+    require_input_domain(classification_current_reserves, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_reserves")
+    return classification_current_reserves
+
+
+def _check_classification_current_remittances(
+    classification_current_remittances: float | str,
+) -> float | str:
+    """Validate `classification_current_remittances` before the model reads it."""
+    classification_current_remittances = coerce_input_measure(
+        classification_current_remittances,
+        dtype="float",
+        series_id="classification_current_remittances",
+    )
+    require_input_domain(classification_current_remittances, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_remittances")
+    return classification_current_remittances
+
+
+def _check_classification_current_world_growth(
+    classification_current_world_growth: float | str,
+) -> float | str:
+    """Validate `classification_current_world_growth` before the model reads it."""
+    classification_current_world_growth = coerce_input_measure(
+        classification_current_world_growth,
+        dtype="float",
+        series_id="classification_current_world_growth",
+    )
+    require_input_domain(classification_current_world_growth, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_current_world_growth")
+    return classification_current_world_growth
+
+
+def _check_classification_growth_memo_primary(
+    classification_growth_memo_primary: float | str,
+) -> float | str:
+    """Validate `classification_growth_memo_primary` before the model reads it."""
+    classification_growth_memo_primary = coerce_input_measure(
+        classification_growth_memo_primary,
+        dtype="float",
+        series_id="classification_growth_memo_primary",
+    )
+    require_input_domain(classification_growth_memo_primary, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_memo_primary")
+    return classification_growth_memo_primary
+
+
+def _check_classification_growth_memo_secondary(
+    classification_growth_memo_secondary: float | str,
+) -> float | str:
+    """Validate `classification_growth_memo_secondary` before the model reads it."""
+    classification_growth_memo_secondary = coerce_input_measure(
+        classification_growth_memo_secondary,
+        dtype="float",
+        series_id="classification_growth_memo_secondary",
+    )
+    require_input_domain(classification_growth_memo_secondary, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_memo_secondary")
+    return classification_growth_memo_secondary
+
+
+def _check_classification_reserves_memo(classification_reserves_memo: float | str) -> float | str:
+    """Validate `classification_reserves_memo` before the model reads it."""
+    classification_reserves_memo = coerce_input_measure(
+        classification_reserves_memo,
+        dtype="float",
+        series_id="classification_reserves_memo",
+    )
+    require_input_domain(classification_reserves_memo, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_reserves_memo")
+    return classification_reserves_memo
+
+
+def _check_classification_remittances_memo(
+    classification_remittances_memo: float | str,
+) -> float | str:
+    """Validate `classification_remittances_memo` before the model reads it."""
+    classification_remittances_memo = coerce_input_measure(
+        classification_remittances_memo,
+        dtype="float",
+        series_id="classification_remittances_memo",
+    )
+    require_input_domain(classification_remittances_memo, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_remittances_memo")
+    return classification_remittances_memo
+
+
+def _check_classification_ci_score_2018_oct(
+    classification_ci_score_2018_oct: float | str,
+) -> float | str:
+    """Validate `classification_ci_score_2018_oct` before the model reads it."""
+    classification_ci_score_2018_oct = coerce_input_measure(
+        classification_ci_score_2018_oct,
+        dtype="float",
+        series_id="classification_ci_score_2018_oct",
+    )
+    require_input_domain(classification_ci_score_2018_oct, {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_ci_score_2018_oct")
+    return classification_ci_score_2018_oct
+
+
+def _check_classification_ci_class_2018_oct(classification_ci_class_2018_oct: str) -> str:
+    """Validate `classification_ci_class_2018_oct` before the model reads it."""
+    classification_ci_class_2018_oct = coerce_input_measure(
+        classification_ci_class_2018_oct,
+        dtype="string",
+        series_id="classification_ci_class_2018_oct",
+    )
+    require_input_domain(classification_ci_class_2018_oct, {"enum": frozenset({"M", "S", "W"})}, series_id="classification_ci_class_2018_oct")
+    return classification_ci_class_2018_oct
+
+
+def _check_classification_ci_components_share(
+    classification_ci_components_share: data.ClassificationCiComponentsShare,
+) -> data.ClassificationCiComponentsShare:
+    """Validate `classification_ci_components_share` before the model reads it."""
+    data.CLASSIFICATION_CI_COMPONENTS_SHARE.schema.validate(classification_ci_components_share)
+    classification_ci_components_share = coerce_input_measure(
+        classification_ci_components_share,
+        dtype="float",
+        series_id="classification_ci_components_share",
+    )
+    for coordinate in data.CLASSIFICATION_CI_COMPONENTS_SHARE.required:
+        require_input_domain(classification_ci_components_share[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_ci_components_share" + repr(coordinate))
+    return classification_ci_components_share
+
+
+def _check_classification_ci_components_contribution(
+    classification_ci_components_contribution: data.ClassificationCiComponentsContribution,
+) -> data.ClassificationCiComponentsContribution:
+    """Validate `classification_ci_components_contribution` before the model reads it."""
+    data.CLASSIFICATION_CI_COMPONENTS_CONTRIBUTION.schema.validate(classification_ci_components_contribution)
+    classification_ci_components_contribution = coerce_input_measure(
+        classification_ci_components_contribution,
+        dtype="float",
+        series_id="classification_ci_components_contribution",
+    )
+    for coordinate in data.CLASSIFICATION_CI_COMPONENTS_CONTRIBUTION.required:
+        require_input_domain(classification_ci_components_contribution[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_ci_components_contribution" + repr(coordinate))
+    return classification_ci_components_contribution
+
+
 def _check_input4_interest_rate(
     input4_interest_rate: data.Input4InterestRate,
 ) -> data.Input4InterestRate:
@@ -80,6 +513,8 @@ def _check_input4_instrument_names(
         dtype="string",
         series_id="input4_instrument_names",
     )
+    for coordinate in data.INPUT4_INSTRUMENT_NAMES.required:
+        require_input_domain(input4_instrument_names[coordinate], {"enum": frozenset({"IDA - 50Y loans", "IDA - SML", "IDA - blend", "IDA - regular", "IDA - small economy", "IDA NEW 40-year credits", "IDA NEW 60-year credits", "IDA NEW Blend (also enter) -->", "IDA NEW Regular"})}, series_id="input4_instrument_names" + repr(coordinate))
     return input4_instrument_names
 
 
@@ -90,7 +525,7 @@ def _check_input4_blend_variant(input4_blend_variant: str) -> str:
         dtype="string",
         series_id="input4_blend_variant",
     )
-    require_input_domain(input4_blend_variant, {"enum": frozenset({"IDA NEW Blend floating"})}, series_id="input4_blend_variant")
+    require_input_domain(input4_blend_variant, {"enum": frozenset({"IDA NEW Blend fixed", "IDA NEW Blend floating"})}, series_id="input4_blend_variant")
     return input4_blend_variant
 
 
@@ -229,7 +664,7 @@ def _check_input5_gfn_share(
         series_id="input5_gfn_share",
     )
     for coordinate in _active_schema.domain:
-        require_input_domain(input5_gfn_share[coordinate], {"real_between": {"min": 0, "max": 1}}, series_id="input5_gfn_share" + repr(coordinate))
+        require_input_domain(input5_gfn_share[coordinate], {"real_between": {"min": 0, "max": 1000000000000000.0}}, series_id="input5_gfn_share" + repr(coordinate))
     return input5_gfn_share
 
 
@@ -1476,6 +1911,62 @@ def _check_input6_standard_b3_exports_size_of_exports_growth_shock_of_standard_d
     return input6_standard_b3_exports_size_of_exports_growth_shock_of_standard_deviations
 
 
+def _check_ci_summary_debt_carrying_capacity(
+    ci_summary_debt_carrying_capacity: str | Unset,
+) -> str | Unset:
+    """Validate `ci_summary_debt_carrying_capacity` before the model reads it."""
+    if ci_summary_debt_carrying_capacity is UNSET:
+        return ci_summary_debt_carrying_capacity
+    ci_summary_debt_carrying_capacity = coerce_input_measure(
+        ci_summary_debt_carrying_capacity,
+        dtype="string",
+        series_id="ci_summary_debt_carrying_capacity",
+    )
+    require_input_domain(ci_summary_debt_carrying_capacity, {"enum": frozenset({"Medium", "Strong", "Weak"})}, series_id="ci_summary_debt_carrying_capacity")
+    return ci_summary_debt_carrying_capacity
+
+
+def _check_ci_summary_components_by_year(
+    ci_summary_components_by_year: data.CiSummaryComponentsByYear | Unset,
+) -> data.CiSummaryComponentsByYear | Unset:
+    """Validate `ci_summary_components_by_year` before the model reads it."""
+    if ci_summary_components_by_year is UNSET:
+        return ci_summary_components_by_year
+    data.CI_SUMMARY_COMPONENTS_BY_YEAR.schema.validate(ci_summary_components_by_year)
+    ci_summary_components_by_year = coerce_input_measure(
+        ci_summary_components_by_year,
+        dtype="float",
+        series_id="ci_summary_components_by_year",
+    )
+    for coordinate in data.CI_SUMMARY_COMPONENTS_BY_YEAR.required:
+        if ci_summary_components_by_year[coordinate] is UNSET:
+            continue
+        require_input_domain(ci_summary_components_by_year[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_components_by_year" + repr(coordinate))
+    return ci_summary_components_by_year
+
+
+def _check_in7_resfin_shares(
+    in7_resfin_shares: data.In7ResfinShares | Unset,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.In7ResfinShares | Unset:
+    """Validate `in7_resfin_shares` before the model reads it."""
+    if in7_resfin_shares is UNSET:
+        return in7_resfin_shares
+    _active_schema = data.IN7_RESFIN_SHARES.schema if schema is None else schema
+    _active_schema.validate(in7_resfin_shares)
+    in7_resfin_shares = coerce_input_measure(
+        in7_resfin_shares,
+        dtype="float",
+        series_id="in7_resfin_shares",
+    )
+    for coordinate in _active_schema.domain:
+        if in7_resfin_shares[coordinate] is UNSET:
+            continue
+        require_input_domain(in7_resfin_shares[coordinate], {"real_between": {"min": 0, "max": 1000000000000000.0}}, series_id="in7_resfin_shares" + repr(coordinate))
+    return in7_resfin_shares
+
+
 def _check_in7_resfin_ext_mlt(
     in7_resfin_ext_mlt: data.In7ResfinExtMlt | Unset,
     *,
@@ -1491,7 +1982,93 @@ def _check_in7_resfin_ext_mlt(
         dtype="float",
         series_id="in7_resfin_ext_mlt",
     )
+    for coordinate in _active_schema.domain:
+        if in7_resfin_ext_mlt[coordinate] is UNSET:
+            continue
+        require_input_domain(in7_resfin_ext_mlt[coordinate], {"real_between": {"min": 0, "max": 1000000000000000.0}}, series_id="in7_resfin_ext_mlt" + repr(coordinate))
     return in7_resfin_ext_mlt
+
+
+def _check_in7_resfin_dom_mlt(
+    in7_resfin_dom_mlt: data.In7ResfinDomMlt | Unset,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.In7ResfinDomMlt | Unset:
+    """Validate `in7_resfin_dom_mlt` before the model reads it."""
+    if in7_resfin_dom_mlt is UNSET:
+        return in7_resfin_dom_mlt
+    _active_schema = data.IN7_RESFIN_DOM_MLT.schema if schema is None else schema
+    _active_schema.validate(in7_resfin_dom_mlt)
+    in7_resfin_dom_mlt = coerce_input_measure(
+        in7_resfin_dom_mlt,
+        dtype="float",
+        series_id="in7_resfin_dom_mlt",
+    )
+    for coordinate in _active_schema.domain:
+        if in7_resfin_dom_mlt[coordinate] is UNSET:
+            continue
+        require_input_domain(in7_resfin_dom_mlt[coordinate], {"real_between": {"min": 0, "max": 1000000000000000.0}}, series_id="in7_resfin_dom_mlt" + repr(coordinate))
+    return in7_resfin_dom_mlt
+
+
+def _check_in7_resfin_dom_st_interest(
+    in7_resfin_dom_st_interest: data.In7ResfinDomStInterest | Unset,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.In7ResfinDomStInterest | Unset:
+    """Validate `in7_resfin_dom_st_interest` before the model reads it."""
+    if in7_resfin_dom_st_interest is UNSET:
+        return in7_resfin_dom_st_interest
+    _active_schema = data.IN7_RESFIN_DOM_ST_INTEREST.schema if schema is None else schema
+    _active_schema.validate(in7_resfin_dom_st_interest)
+    in7_resfin_dom_st_interest = coerce_input_measure(
+        in7_resfin_dom_st_interest,
+        dtype="float",
+        series_id="in7_resfin_dom_st_interest",
+    )
+    for coordinate in _active_schema.domain:
+        if in7_resfin_dom_st_interest[coordinate] is UNSET:
+            continue
+        require_input_domain(in7_resfin_dom_st_interest[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="in7_resfin_dom_st_interest" + repr(coordinate))
+    return in7_resfin_dom_st_interest
+
+
+def _check_ci_summary_gdp_us_dollars_billions(
+    ci_summary_gdp_us_dollars_billions: data.CiSummaryGdpUsDollarsBillions | Unset,
+) -> data.CiSummaryGdpUsDollarsBillions | Unset:
+    """Validate `ci_summary_gdp_us_dollars_billions` before the model reads it."""
+    if ci_summary_gdp_us_dollars_billions is UNSET:
+        return ci_summary_gdp_us_dollars_billions
+    data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.schema.validate(ci_summary_gdp_us_dollars_billions)
+    ci_summary_gdp_us_dollars_billions = coerce_input_measure(
+        ci_summary_gdp_us_dollars_billions,
+        dtype="float",
+        series_id="ci_summary_gdp_us_dollars_billions",
+    )
+    for coordinate in data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.required:
+        if ci_summary_gdp_us_dollars_billions[coordinate] is UNSET:
+            continue
+        require_input_domain(ci_summary_gdp_us_dollars_billions[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_gdp_us_dollars_billions" + repr(coordinate))
+    return ci_summary_gdp_us_dollars_billions
+
+
+def _check_ci_summary_remittances_gross_us_dollars_billions(
+    ci_summary_remittances_gross_us_dollars_billions: data.CiSummaryRemittancesGrossUsDollarsBillions | Unset,
+) -> data.CiSummaryRemittancesGrossUsDollarsBillions | Unset:
+    """Validate `ci_summary_remittances_gross_us_dollars_billions` before the model reads it."""
+    if ci_summary_remittances_gross_us_dollars_billions is UNSET:
+        return ci_summary_remittances_gross_us_dollars_billions
+    data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.schema.validate(ci_summary_remittances_gross_us_dollars_billions)
+    ci_summary_remittances_gross_us_dollars_billions = coerce_input_measure(
+        ci_summary_remittances_gross_us_dollars_billions,
+        dtype="float",
+        series_id="ci_summary_remittances_gross_us_dollars_billions",
+    )
+    for coordinate in data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.required:
+        if ci_summary_remittances_gross_us_dollars_billions[coordinate] is UNSET:
+            continue
+        require_input_domain(ci_summary_remittances_gross_us_dollars_billions[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_remittances_gross_us_dollars_billions" + repr(coordinate))
+    return ci_summary_remittances_gross_us_dollars_billions
 
 
 def _check_custom_ext_average_interest_rate_new_debt_by_row(
@@ -1527,7 +2104,30 @@ def _check_in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row(
         dtype="float",
         series_id="in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row",
     )
+    for coordinate in _active_schema.domain:
+        if in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row[coordinate] is UNSET:
+            continue
+        require_input_domain(in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row[coordinate], {"real_between": {"min": 0, "max": 1000000000000000.0}}, series_id="in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row" + repr(coordinate))
     return in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row
+
+
+def _check_ci_summary_medium(
+    ci_summary_medium: data.CiSummaryMedium | Unset,
+) -> data.CiSummaryMedium | Unset:
+    """Validate `ci_summary_medium` before the model reads it."""
+    if ci_summary_medium is UNSET:
+        return ci_summary_medium
+    data.CI_SUMMARY_MEDIUM.schema.validate(ci_summary_medium)
+    ci_summary_medium = coerce_input_measure(
+        ci_summary_medium,
+        dtype="string",
+        series_id="ci_summary_medium",
+    )
+    for coordinate in data.CI_SUMMARY_MEDIUM.required:
+        if ci_summary_medium[coordinate] is UNSET:
+            continue
+        require_input_domain(ci_summary_medium[coordinate], {"enum": frozenset({"Medium", "Strong", "Weak"})}, series_id="ci_summary_medium" + repr(coordinate))
+    return ci_summary_medium
 
 
 def _check_pv_base_input_output_cumulative(
@@ -1549,6 +2149,39 @@ def _check_pv_base_input_output_cumulative(
 
 
 CHECKS = {
+    "blend_ibrd_group_a_pricing": _check_blend_ibrd_group_a_pricing,
+    "blend_sofr_swap_curve": _check_blend_sofr_swap_curve,
+    "classification_cpia_reported_values": _check_classification_cpia_reported_values,
+    "classification_growth_reported_values": _check_classification_growth_reported_values,
+    "classification_growth_actual_values": _check_classification_growth_actual_values,
+    "classification_reserves_reported_values": _check_classification_reserves_reported_values,
+    "classification_reserves_actual_values": _check_classification_reserves_actual_values,
+    "classification_remittances_reported_values": _check_classification_remittances_reported_values,
+    "classification_remittances_actual_values": _check_classification_remittances_actual_values,
+    "classification_world_growth_reported_values": _check_classification_world_growth_reported_values,
+    "classification_ifs_code": _check_classification_ifs_code,
+    "classification_iso_alpha3": _check_classification_iso_alpha3,
+    "classification_country_name": _check_classification_country_name,
+    "classification_classification_final": _check_classification_classification_final,
+    "classification_classification_current_vintage": _check_classification_classification_current_vintage,
+    "classification_classification_previous_vintage": _check_classification_classification_previous_vintage,
+    "classification_classification_final_previous": _check_classification_classification_final_previous,
+    "classification_current_ci_score_current_vintage": _check_classification_current_ci_score_current_vintage,
+    "classification_current_ci_score_previous_vintage": _check_classification_current_ci_score_previous_vintage,
+    "classification_current_ci_score_2_vintages_ago": _check_classification_current_ci_score_2_vintages_ago,
+    "classification_current_cpia": _check_classification_current_cpia,
+    "classification_current_growth": _check_classification_current_growth,
+    "classification_current_reserves": _check_classification_current_reserves,
+    "classification_current_remittances": _check_classification_current_remittances,
+    "classification_current_world_growth": _check_classification_current_world_growth,
+    "classification_growth_memo_primary": _check_classification_growth_memo_primary,
+    "classification_growth_memo_secondary": _check_classification_growth_memo_secondary,
+    "classification_reserves_memo": _check_classification_reserves_memo,
+    "classification_remittances_memo": _check_classification_remittances_memo,
+    "classification_ci_score_2018_oct": _check_classification_ci_score_2018_oct,
+    "classification_ci_class_2018_oct": _check_classification_ci_class_2018_oct,
+    "classification_ci_components_share": _check_classification_ci_components_share,
+    "classification_ci_components_contribution": _check_classification_ci_components_contribution,
     "input4_interest_rate": _check_input4_interest_rate,
     "input4_grace_period": _check_input4_grace_period,
     "input4_loan_maturity": _check_input4_loan_maturity,
@@ -1644,8 +2277,16 @@ CHECKS = {
     "input6_standard_b1_real_gdp_growth_size_of_real_gdp_growth_shock_of_standard_deviations": _check_input6_standard_b1_real_gdp_growth_size_of_real_gdp_growth_shock_of_standard_deviations,
     "input6_standard_b2_primary_balance_size_of_pb_gdp_shock_of_standard_deviations": _check_input6_standard_b2_primary_balance_size_of_pb_gdp_shock_of_standard_deviations,
     "input6_standard_b3_exports_size_of_exports_growth_shock_of_standard_deviations": _check_input6_standard_b3_exports_size_of_exports_growth_shock_of_standard_deviations,
+    "ci_summary_debt_carrying_capacity": _check_ci_summary_debt_carrying_capacity,
+    "ci_summary_components_by_year": _check_ci_summary_components_by_year,
+    "in7_resfin_shares": _check_in7_resfin_shares,
     "in7_resfin_ext_mlt": _check_in7_resfin_ext_mlt,
+    "in7_resfin_dom_mlt": _check_in7_resfin_dom_mlt,
+    "in7_resfin_dom_st_interest": _check_in7_resfin_dom_st_interest,
+    "ci_summary_gdp_us_dollars_billions": _check_ci_summary_gdp_us_dollars_billions,
+    "ci_summary_remittances_gross_us_dollars_billions": _check_ci_summary_remittances_gross_us_dollars_billions,
     "custom_ext_average_interest_rate_new_debt_by_row": _check_custom_ext_average_interest_rate_new_debt_by_row,
     "in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row": _check_in7_resfin_avg_nominal_interest_rate_new_borrowing_usd_by_row,
+    "ci_summary_medium": _check_ci_summary_medium,
     "pv_base_input_output_cumulative": _check_pv_base_input_output_cumulative,
 }

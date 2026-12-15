@@ -1,5 +1,5 @@
 Parity report: exported LIC-DSF 2025-08-12 standalone library vs FormulaEvaluator
-Generated: 2026-12-14T16:39:15+00:00
+Generated: 2026-12-14T23:56:03+00:00
 Workbook:  C:\Users\chris\Software\lic-dsf-extraction-pipeline\data\workbook.xlsm
 Package:   C:\Users\chris\Software\lic-dsf-extraction-pipeline\dist\lic_dsf_2025_08_12 (imported as dist.lic_dsf_2025_08_12.api)
 Oracles:   excel-grapher graph + FormulaEvaluator [golden] vs exported package compute_* [mvp]

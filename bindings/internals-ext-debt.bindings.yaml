@@ -59,10 +59,38 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 11
+          IMF: 12
+          "IDA - regular": 13
+          "IDA - 50Y loans": 14
+          "IDA - SML": 15
+          MULTI1: 16
+          MULTI2: 17
+          "Other Multilaterals": 18
+          OTH_MULTI1: 19
+          OTH_MULTI2: 20
+          OTH_MULTI3: 21
+          "Official Bilaterals": 22
+          "Paris Club": 23
+          "Export Credit Agencies": 24
+          PC2: 25
+          PC3: 26
+          PC4: 27
+          PC5: 28
+          "Non-Paris Club": 29
+          "Export Import Bank of NPC": 30
+          NPC2: 31
+          NPC3: 32
+          NPC4: 33
+          NPC5: 34
+          Commercial: 35
+          Eurobond: 36
+          "Commecial Bank": 37
+          COM3: 38
+          COM4: 39
+          COM5: 40
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -469,10 +497,42 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 71
+          IMF: 72
+          "IDA - regular": 73
+          "IDA - 50Y loans": 74
+          "IDA - SML": 75
+          "IDA NEW 40-year credits": 76
+          "IDA NEW Regular": 77
+          "IDA NEW Blend (also enter) -->": 78
+          "IDA NEW 60-year credits": 79
+          MULTI1: 80
+          MULTI2: 81
+          "Other Multilaterals": 82
+          OTH_MULTI1: 83
+          OTH_MULTI2: 84
+          OTH_MULTI3: 85
+          "Official Bilaterals": 86
+          "Paris Club": 87
+          "Export Credit Agencies": 88
+          PC2: 89
+          PC3: 90
+          PC4: 91
+          PC5: 92
+          "Non-Paris Club": 93
+          "Export Import Bank of NPC": 94
+          NPC2: 95
+          NPC3: 96
+          NPC4: 97
+          NPC5: 98
+          Commercial: 99
+          Eurobond: 100
+          "Commecial Bank": 101
+          COM3: 102
+          COM4: 103
+          COM5: 104
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -1148,10 +1208,42 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 143
+          IMF: 144
+          "IDA - regular": 145
+          "IDA - 50Y loans": 146
+          "IDA - SML": 147
+          "IDA NEW 40-year credits": 148
+          "IDA NEW Regular": 149
+          "IDA NEW Blend (also enter) -->": 150
+          "IDA NEW 60-year credits": 151
+          MULTI1: 152
+          MULTI2: 153
+          "Other Multilaterals": 154
+          OTH_MULTI1: 155
+          OTH_MULTI2: 156
+          OTH_MULTI3: 157
+          "Official Bilaterals": 158
+          "Paris Club": 159
+          "Export Credit Agencies": 160
+          PC2: 161
+          PC3: 162
+          PC4: 163
+          PC5: 164
+          "Non-Paris Club": 165
+          "Export Import Bank of NPC": 166
+          NPC2: 167
+          NPC3: 168
+          NPC4: 169
+          NPC5: 170
+          Commercial: 171
+          Eurobond: 172
+          "Commecial Bank": 173
+          COM3: 174
+          COM4: 175
+          COM5: 176
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -1288,10 +1380,42 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 193
+          IMF: 194
+          "IDA - regular": 195
+          "IDA - 50Y loans": 196
+          "IDA - SML": 197
+          "IDA NEW 40-year credits": 198
+          "IDA NEW Regular": 199
+          "IDA NEW Blend (also enter) -->": 200
+          "IDA NEW 60-year credits": 201
+          MULTI1: 202
+          MULTI2: 203
+          "Other Multilaterals": 204
+          OTH_MULTI1: 205
+          OTH_MULTI2: 206
+          OTH_MULTI3: 207
+          "Official Bilaterals": 208
+          "Paris Club": 209
+          "Export Credit Agencies": 210
+          PC2: 211
+          PC3: 212
+          PC4: 213
+          PC5: 214
+          "Non-Paris Club": 215
+          "Export Import Bank of NPC": 216
+          NPC2: 217
+          NPC3: 218
+          NPC4: 219
+          NPC5: 220
+          Commercial: 221
+          Eurobond: 222
+          "Commecial Bank": 223
+          COM3: 224
+          COM4: 225
+          COM5: 226
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -1428,10 +1552,38 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 244
+          IMF: 245
+          "IDA - regular": 246
+          "IDA - 50Y loans": 247
+          "IDA - SML": 248
+          MULTI1: 249
+          MULTI2: 250
+          "Other Multilaterals": 251
+          OTH_MULTI1: 252
+          OTH_MULTI2: 253
+          OTH_MULTI3: 254
+          "Official Bilaterals": 255
+          "Paris Club": 256
+          "Export Credit Agencies": 257
+          PC2: 258
+          PC3: 259
+          PC4: 260
+          PC5: 261
+          "Non-Paris Club": 262
+          "Export Import Bank of NPC": 263
+          NPC2: 264
+          NPC3: 265
+          NPC4: 266
+          NPC5: 267
+          Commercial: 268
+          Eurobond: 269
+          "Commecial Bank": 270
+          COM3: 271
+          COM4: 272
+          COM5: 273
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -1547,10 +1699,42 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 280
+          IMF: 281
+          "IDA - regular": 282
+          "IDA - 50Y loans": 283
+          "IDA - SML": 284
+          "IDA NEW 40-year credits": 285
+          "IDA NEW Regular": 286
+          "IDA NEW Blend (also enter) -->": 287
+          "IDA NEW 60-year credits": 288
+          MULTI1: 289
+          MULTI2: 290
+          "Other Multilaterals": 291
+          OTH_MULTI1: 292
+          OTH_MULTI2: 293
+          OTH_MULTI3: 294
+          "Official Bilaterals": 295
+          "Paris Club": 296
+          "Export Credit Agencies": 297
+          PC2: 298
+          PC3: 299
+          PC4: 300
+          PC5: 301
+          "Non-Paris Club": 302
+          "Export Import Bank of NPC": 303
+          NPC2: 304
+          NPC3: 305
+          NPC4: 306
+          NPC5: 307
+          Commercial: 308
+          Eurobond: 309
+          "Commecial Bank": 310
+          COM3: 311
+          COM4: 312
+          COM5: 313
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key
@@ -1687,10 +1871,42 @@ series:
       role: key
       scope: cell
       bind:
-        kind: row_label
-        label_column: A
-        read: string
-        normalize: strip
+        kind: value_map
+        values:
+          Multilaterals: 330
+          IMF: 331
+          "IDA - regular": 332
+          "IDA - 50Y loans": 333
+          "IDA - SML": 334
+          "IDA NEW 40-year credits": 335
+          "IDA NEW Regular": 336
+          "IDA NEW Blend (also enter) -->": 337
+          "IDA NEW 60-year credits": 338
+          MULTI1: 339
+          MULTI2: 340
+          "Other Multilaterals": 341
+          OTH_MULTI1: 342
+          OTH_MULTI2: 343
+          OTH_MULTI3: 344
+          "Official Bilaterals": 345
+          "Paris Club": 346
+          "Export Credit Agencies": 347
+          PC2: 348
+          PC3: 349
+          PC4: 350
+          PC5: 351
+          "Non-Paris Club": 352
+          "Export Import Bank of NPC": 353
+          NPC2: 354
+          NPC3: 355
+          NPC4: 356
+          NPC5: 357
+          Commercial: 358
+          Eurobond: 359
+          "Commecial Bank": 360
+          COM3: 361
+          COM4: 362
+          COM5: 363
     - id: TIME_PERIOD
       concept: TIME_PERIOD
       role: key

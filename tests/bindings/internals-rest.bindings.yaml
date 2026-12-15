@@ -753,7 +753,13 @@ series:
   sheet: CI Summary
   data_range: '''CI Summary''!C6'
   layout: scalar
-  internal: {}
+  input:
+    mode: override
+  domain:
+    enum:
+    - Weak
+    - Medium
+    - Strong
   structure:
     measure:
       concept: OBS_VALUE
@@ -1091,7 +1097,12 @@ series:
   sheet: CI Summary
   data_range: '''CI Summary''!C46:L51'
   layout: matrix
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   exclude_rows:
   - 49
   structure:
@@ -8175,7 +8186,12 @@ series:
   sheet: Input 7 - Residual Financing
   data_range: '''Input 7 - Residual Financing''!H9:I10'
   layout: matrix
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: 0
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -8244,6 +8260,10 @@ series:
   layout: matrix
   input:
     mode: override
+  domain:
+    real_between:
+      min: 0
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -8368,7 +8388,12 @@ series:
   sheet: Input 7 - Residual Financing
   data_range: '''Input 7 - Residual Financing''!H19:I21'
   layout: matrix
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: 0
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -8435,7 +8460,12 @@ series:
   sheet: Input 7 - Residual Financing
   data_range: '''Input 7 - Residual Financing''!H23:I23'
   layout: matrix
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE

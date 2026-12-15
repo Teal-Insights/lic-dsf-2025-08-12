@@ -954,7 +954,12 @@ series:
   series_context:
     TABLE: leftover.passthrough
   notes: GDP.
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
 - id: ci_summary_remittances_gross_us_dollars_billions
   sheet: CI Summary
   data_range: '''CI Summary''!C56:L56'
@@ -980,7 +985,12 @@ series:
   series_context:
     TABLE: leftover.passthrough
   notes: "Remittances \n(Gross, US dollars, billions)."
-  internal: {}
+  input:
+    mode: override
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
 - id: imported_components
   sheet: Imported data
   data_range: '''Imported data''!AG68:AP68'
@@ -1408,6 +1418,10 @@ series:
   layout: series
   input:
     mode: override
+  domain:
+    real_between:
+      min: 0
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
@@ -1520,7 +1534,13 @@ series:
   series_context:
     TABLE: leftover.chrome
   notes: Graph-coverage chrome (section title, footnote, or lookup token); not a public series.
-  internal: {}
+  input:
+    mode: override
+  domain:
+    enum:
+    - Weak
+    - Medium
+    - Strong
 - id: leftover_export_growth_usd
   sheet:
   - B1_GDP_ext
