@@ -7,6 +7,44 @@ from .excel import coerce_input_measure, require_input_domain
 from .tensor import TensorSchema, UNSET, Unset
 
 
+def _check_cpia_year_headers(cpia_year_headers: data.CpiaYearHeaders) -> data.CpiaYearHeaders:
+    """Validate `cpia_year_headers` before the model reads it."""
+    data.CPIA_YEAR_HEADERS.schema.validate(cpia_year_headers)
+    cpia_year_headers = coerce_input_measure(
+        cpia_year_headers,
+        dtype="int",
+        series_id="cpia_year_headers",
+    )
+    for coordinate in data.CPIA_YEAR_HEADERS.required:
+        require_input_domain(cpia_year_headers[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="cpia_year_headers" + repr(coordinate))
+    return cpia_year_headers
+
+
+def _check_cpia_ifs_code(cpia_ifs_code: int | str) -> int | str:
+    """Validate `cpia_ifs_code` before the model reads it."""
+    cpia_ifs_code = coerce_input_measure(cpia_ifs_code, dtype="int", series_id="cpia_ifs_code")
+    require_input_domain(cpia_ifs_code, {"between": {"min": 1, "max": 9999}}, series_id="cpia_ifs_code")
+    return cpia_ifs_code
+
+
+def _check_cpia_score_by_year(
+    cpia_score_by_year: data.CpiaScoreByYear,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.CpiaScoreByYear:
+    """Validate `cpia_score_by_year` before the model reads it."""
+    _active_schema = data.CPIA_SCORE_BY_YEAR.schema if schema is None else schema
+    _active_schema.validate(cpia_score_by_year)
+    cpia_score_by_year = coerce_input_measure(
+        cpia_score_by_year,
+        dtype="float",
+        series_id="cpia_score_by_year",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(cpia_score_by_year[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="cpia_score_by_year" + repr(coordinate))
+    return cpia_score_by_year
+
+
 def _check_blend_ibrd_group_a_pricing(blend_ibrd_group_a_pricing: float | str) -> float | str:
     """Validate `blend_ibrd_group_a_pricing` before the model reads it."""
     blend_ibrd_group_a_pricing = coerce_input_measure(
@@ -33,122 +71,410 @@ def _check_blend_sofr_swap_curve(
     return blend_sofr_swap_curve
 
 
+def _check_classification_cpia_reported_codes(
+    classification_cpia_reported_codes: data.ClassificationCpiaReportedCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationCpiaReportedCodes:
+    """Validate `classification_cpia_reported_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_CPIA_REPORTED_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_cpia_reported_codes)
+    classification_cpia_reported_codes = coerce_input_measure(
+        classification_cpia_reported_codes,
+        dtype="string",
+        series_id="classification_cpia_reported_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_cpia_reported_codes[coordinate], {"enum": frozenset({"CPIA.2000", "CPIA.2001", "CPIA.2002", "CPIA.2003", "CPIA.2004", "CPIA.2005", "CPIA.2006", "CPIA.2007", "CPIA.2008", "CPIA.2009", "CPIA.2010", "CPIA.2011", "CPIA.2012", "CPIA.2013", "CPIA.2014", "CPIA.2015", "CPIA.2016", "CPIA.2017", "CPIA.2018", "CPIA.2019", "CPIA.2020", "CPIA.2021", "CPIA.2022", "CPIA.2023", "CPIA.2024", "CPIA.2025", "CPIA.2026", "CPIA.2027", "CPIA.2028", "CPIA.2029", "CPIA.2030", "CPIA.2031", "CPIA.2032", "CPIA.2033", "CPIA.2034", "CPIA.2035", "CPIA.2036", "CPIA.2037", "CPIA.2038", "CPIA.2039", "CPIA.2040", "CPIA.2041", "CPIA.2042", "CPIA.2043", "CPIA.2044", "CPIA.2045", "CPIA.2046", "CPIA.2047", "CPIA.2048", "CPIA.2049", "CPIA.2050", "CPIA.2051", "CPIA.2052", "CPIA.2053", "CPIA.2054", "CPIA.2055", "CPIA.2056", "CPIA.2057", "CPIA.2058", "CPIA.2059", "CPIA.2060"})}, series_id="classification_cpia_reported_codes" + repr(coordinate))
+    return classification_cpia_reported_codes
+
+
+def _check_classification_cpia_reported_years(
+    classification_cpia_reported_years: data.ClassificationCpiaReportedYears,
+) -> data.ClassificationCpiaReportedYears:
+    """Validate `classification_cpia_reported_years` before the model reads it."""
+    data.CLASSIFICATION_CPIA_REPORTED_YEARS.schema.validate(classification_cpia_reported_years)
+    classification_cpia_reported_years = coerce_input_measure(
+        classification_cpia_reported_years,
+        dtype="int",
+        series_id="classification_cpia_reported_years",
+    )
+    for coordinate in data.CLASSIFICATION_CPIA_REPORTED_YEARS.required:
+        require_input_domain(classification_cpia_reported_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_cpia_reported_years" + repr(coordinate))
+    return classification_cpia_reported_years
+
+
 def _check_classification_cpia_reported_values(
     classification_cpia_reported_values: data.ClassificationCpiaReportedValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationCpiaReportedValues:
     """Validate `classification_cpia_reported_values` before the model reads it."""
-    data.CLASSIFICATION_CPIA_REPORTED_VALUES.schema.validate(classification_cpia_reported_values)
+    _active_schema = data.CLASSIFICATION_CPIA_REPORTED_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_cpia_reported_values)
     classification_cpia_reported_values = coerce_input_measure(
         classification_cpia_reported_values,
         dtype="float",
         series_id="classification_cpia_reported_values",
     )
-    for coordinate in data.CLASSIFICATION_CPIA_REPORTED_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_cpia_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_cpia_reported_values" + repr(coordinate))
     return classification_cpia_reported_values
 
 
+def _check_classification_growth_reported_codes(
+    classification_growth_reported_codes: data.ClassificationGrowthReportedCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationGrowthReportedCodes:
+    """Validate `classification_growth_reported_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_GROWTH_REPORTED_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_growth_reported_codes)
+    classification_growth_reported_codes = coerce_input_measure(
+        classification_growth_reported_codes,
+        dtype="string",
+        series_id="classification_growth_reported_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_growth_reported_codes[coordinate], {"enum": frozenset({"Gr.R.2000", "Gr.R.2001", "Gr.R.2002", "Gr.R.2003", "Gr.R.2004", "Gr.R.2005", "Gr.R.2006", "Gr.R.2007", "Gr.R.2008", "Gr.R.2009", "Gr.R.2010", "Gr.R.2011", "Gr.R.2012", "Gr.R.2013", "Gr.R.2014", "Gr.R.2015", "Gr.R.2016", "Gr.R.2017", "Gr.R.2018", "Gr.R.2019", "Gr.R.2020", "Gr.R.2021", "Gr.R.2022", "Gr.R.2023", "Gr.R.2024", "Gr.R.2025", "Gr.R.2026", "Gr.R.2027", "Gr.R.2028", "Gr.R.2029", "Gr.R.2030", "Gr.R.2031", "Gr.R.2032", "Gr.R.2033", "Gr.R.2034", "Gr.R.2035", "Gr.R.2036", "Gr.R.2037", "Gr.R.2038", "Gr.R.2039", "Gr.R.2040", "Gr.R.2041", "Gr.R.2042", "Gr.R.2043", "Gr.R.2044", "Gr.R.2045", "Gr.R.2046", "Gr.R.2047", "Gr.R.2048", "Gr.R.2049", "Gr.R.2050", "Gr.R.2051", "Gr.R.2052", "Gr.R.2053", "Gr.R.2054", "Gr.R.2055", "Gr.R.2056", "Gr.R.2057", "Gr.R.2058", "Gr.R.2059", "Gr.R.2060"})}, series_id="classification_growth_reported_codes" + repr(coordinate))
+    return classification_growth_reported_codes
+
+
+def _check_classification_growth_reported_years(
+    classification_growth_reported_years: data.ClassificationGrowthReportedYears,
+) -> data.ClassificationGrowthReportedYears:
+    """Validate `classification_growth_reported_years` before the model reads it."""
+    data.CLASSIFICATION_GROWTH_REPORTED_YEARS.schema.validate(classification_growth_reported_years)
+    classification_growth_reported_years = coerce_input_measure(
+        classification_growth_reported_years,
+        dtype="int",
+        series_id="classification_growth_reported_years",
+    )
+    for coordinate in data.CLASSIFICATION_GROWTH_REPORTED_YEARS.required:
+        require_input_domain(classification_growth_reported_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_growth_reported_years" + repr(coordinate))
+    return classification_growth_reported_years
+
+
 def _check_classification_growth_reported_values(
     classification_growth_reported_values: data.ClassificationGrowthReportedValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationGrowthReportedValues:
     """Validate `classification_growth_reported_values` before the model reads it."""
-    data.CLASSIFICATION_GROWTH_REPORTED_VALUES.schema.validate(classification_growth_reported_values)
+    _active_schema = data.CLASSIFICATION_GROWTH_REPORTED_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_growth_reported_values)
     classification_growth_reported_values = coerce_input_measure(
         classification_growth_reported_values,
         dtype="float",
         series_id="classification_growth_reported_values",
     )
-    for coordinate in data.CLASSIFICATION_GROWTH_REPORTED_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_growth_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_reported_values" + repr(coordinate))
     return classification_growth_reported_values
 
 
+def _check_classification_growth_actual_codes(
+    classification_growth_actual_codes: data.ClassificationGrowthActualCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationGrowthActualCodes:
+    """Validate `classification_growth_actual_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_GROWTH_ACTUAL_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_growth_actual_codes)
+    classification_growth_actual_codes = coerce_input_measure(
+        classification_growth_actual_codes,
+        dtype="string",
+        series_id="classification_growth_actual_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_growth_actual_codes[coordinate], {"enum": frozenset({"Gr.A.2000", "Gr.A.2001", "Gr.A.2002", "Gr.A.2003", "Gr.A.2004", "Gr.A.2005", "Gr.A.2006", "Gr.A.2007", "Gr.A.2008", "Gr.A.2009", "Gr.A.2010", "Gr.A.2011", "Gr.A.2012", "Gr.A.2013", "Gr.A.2014", "Gr.A.2015", "Gr.A.2016", "Gr.A.2017", "Gr.A.2018", "Gr.A.2019", "Gr.A.2020", "Gr.A.2021", "Gr.A.2022", "Gr.A.2023", "Gr.A.2024", "Gr.A.2025", "Gr.A.2026", "Gr.A.2027", "Gr.A.2028", "Gr.A.2029", "Gr.A.2030", "Gr.A.2031", "Gr.A.2032", "Gr.A.2033", "Gr.A.2034", "Gr.A.2035", "Gr.A.2036", "Gr.A.2037", "Gr.A.2038", "Gr.A.2039", "Gr.A.2040", "Gr.A.2041", "Gr.A.2042", "Gr.A.2043", "Gr.A.2044", "Gr.A.2045", "Gr.A.2046", "Gr.A.2047", "Gr.A.2048", "Gr.A.2049", "Gr.A.2050", "Gr.A.2051", "Gr.A.2052", "Gr.A.2053", "Gr.A.2054", "Gr.A.2055", "Gr.A.2056", "Gr.A.2057", "Gr.A.2058", "Gr.A.2059", "Gr.A.2060"})}, series_id="classification_growth_actual_codes" + repr(coordinate))
+    return classification_growth_actual_codes
+
+
+def _check_classification_growth_actual_years(
+    classification_growth_actual_years: data.ClassificationGrowthActualYears,
+) -> data.ClassificationGrowthActualYears:
+    """Validate `classification_growth_actual_years` before the model reads it."""
+    data.CLASSIFICATION_GROWTH_ACTUAL_YEARS.schema.validate(classification_growth_actual_years)
+    classification_growth_actual_years = coerce_input_measure(
+        classification_growth_actual_years,
+        dtype="int",
+        series_id="classification_growth_actual_years",
+    )
+    for coordinate in data.CLASSIFICATION_GROWTH_ACTUAL_YEARS.required:
+        require_input_domain(classification_growth_actual_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_growth_actual_years" + repr(coordinate))
+    return classification_growth_actual_years
+
+
 def _check_classification_growth_actual_values(
     classification_growth_actual_values: data.ClassificationGrowthActualValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationGrowthActualValues:
     """Validate `classification_growth_actual_values` before the model reads it."""
-    data.CLASSIFICATION_GROWTH_ACTUAL_VALUES.schema.validate(classification_growth_actual_values)
+    _active_schema = data.CLASSIFICATION_GROWTH_ACTUAL_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_growth_actual_values)
     classification_growth_actual_values = coerce_input_measure(
         classification_growth_actual_values,
         dtype="float",
         series_id="classification_growth_actual_values",
     )
-    for coordinate in data.CLASSIFICATION_GROWTH_ACTUAL_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_growth_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_growth_actual_values" + repr(coordinate))
     return classification_growth_actual_values
 
 
+def _check_classification_reserves_reported_codes(
+    classification_reserves_reported_codes: data.ClassificationReservesReportedCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationReservesReportedCodes:
+    """Validate `classification_reserves_reported_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_RESERVES_REPORTED_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_reserves_reported_codes)
+    classification_reserves_reported_codes = coerce_input_measure(
+        classification_reserves_reported_codes,
+        dtype="string",
+        series_id="classification_reserves_reported_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_reserves_reported_codes[coordinate], {"enum": frozenset({"Res.R.2000", "Res.R.2001", "Res.R.2002", "Res.R.2003", "Res.R.2004", "Res.R.2005", "Res.R.2006", "Res.R.2007", "Res.R.2008", "Res.R.2009", "Res.R.2010", "Res.R.2011", "Res.R.2012", "Res.R.2013", "Res.R.2014", "Res.R.2015", "Res.R.2016", "Res.R.2017", "Res.R.2018", "Res.R.2019", "Res.R.2020", "Res.R.2021", "Res.R.2022", "Res.R.2023", "Res.R.2024", "Res.R.2025", "Res.R.2026", "Res.R.2027", "Res.R.2028", "Res.R.2029", "Res.R.2030", "Res.R.2031", "Res.R.2032", "Res.R.2033", "Res.R.2034", "Res.R.2035", "Res.R.2036", "Res.R.2037", "Res.R.2038", "Res.R.2039", "Res.R.2040", "Res.R.2041", "Res.R.2042", "Res.R.2043", "Res.R.2044", "Res.R.2045", "Res.R.2046", "Res.R.2047", "Res.R.2048", "Res.R.2049", "Res.R.2050", "Res.R.2051", "Res.R.2052", "Res.R.2053", "Res.R.2054", "Res.R.2055", "Res.R.2056", "Res.R.2057", "Res.R.2058", "Res.R.2059", "Res.R.2060"})}, series_id="classification_reserves_reported_codes" + repr(coordinate))
+    return classification_reserves_reported_codes
+
+
+def _check_classification_reserves_reported_years(
+    classification_reserves_reported_years: data.ClassificationReservesReportedYears,
+) -> data.ClassificationReservesReportedYears:
+    """Validate `classification_reserves_reported_years` before the model reads it."""
+    data.CLASSIFICATION_RESERVES_REPORTED_YEARS.schema.validate(classification_reserves_reported_years)
+    classification_reserves_reported_years = coerce_input_measure(
+        classification_reserves_reported_years,
+        dtype="int",
+        series_id="classification_reserves_reported_years",
+    )
+    for coordinate in data.CLASSIFICATION_RESERVES_REPORTED_YEARS.required:
+        require_input_domain(classification_reserves_reported_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_reserves_reported_years" + repr(coordinate))
+    return classification_reserves_reported_years
+
+
 def _check_classification_reserves_reported_values(
     classification_reserves_reported_values: data.ClassificationReservesReportedValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationReservesReportedValues:
     """Validate `classification_reserves_reported_values` before the model reads it."""
-    data.CLASSIFICATION_RESERVES_REPORTED_VALUES.schema.validate(classification_reserves_reported_values)
+    _active_schema = data.CLASSIFICATION_RESERVES_REPORTED_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_reserves_reported_values)
     classification_reserves_reported_values = coerce_input_measure(
         classification_reserves_reported_values,
         dtype="float",
         series_id="classification_reserves_reported_values",
     )
-    for coordinate in data.CLASSIFICATION_RESERVES_REPORTED_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_reserves_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_reserves_reported_values" + repr(coordinate))
     return classification_reserves_reported_values
 
 
+def _check_classification_reserves_actual_codes(
+    classification_reserves_actual_codes: data.ClassificationReservesActualCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationReservesActualCodes:
+    """Validate `classification_reserves_actual_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_RESERVES_ACTUAL_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_reserves_actual_codes)
+    classification_reserves_actual_codes = coerce_input_measure(
+        classification_reserves_actual_codes,
+        dtype="string",
+        series_id="classification_reserves_actual_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_reserves_actual_codes[coordinate], {"enum": frozenset({"Res.A.2000", "Res.A.2001", "Res.A.2002", "Res.A.2003", "Res.A.2004", "Res.A.2005", "Res.A.2006", "Res.A.2007", "Res.A.2008", "Res.A.2009", "Res.A.2010", "Res.A.2011", "Res.A.2012", "Res.A.2013", "Res.A.2014", "Res.A.2015", "Res.A.2016", "Res.A.2017", "Res.A.2018", "Res.A.2019", "Res.A.2020", "Res.A.2021", "Res.A.2022", "Res.A.2023", "Res.A.2024", "Res.A.2025", "Res.A.2026", "Res.A.2027", "Res.A.2028", "Res.A.2029", "Res.A.2030", "Res.A.2031", "Res.A.2032", "Res.A.2033", "Res.A.2034", "Res.A.2035", "Res.A.2036", "Res.A.2037", "Res.A.2038", "Res.A.2039", "Res.A.2040", "Res.A.2041", "Res.A.2042", "Res.A.2043", "Res.A.2044", "Res.A.2045", "Res.A.2046", "Res.A.2047", "Res.A.2048", "Res.A.2049", "Res.A.2050", "Res.A.2051", "Res.A.2052", "Res.A.2053", "Res.A.2054", "Res.A.2055", "Res.A.2056", "Res.A.2057", "Res.A.2058", "Res.A.2059", "Res.A.2060"})}, series_id="classification_reserves_actual_codes" + repr(coordinate))
+    return classification_reserves_actual_codes
+
+
+def _check_classification_reserves_actual_years(
+    classification_reserves_actual_years: data.ClassificationReservesActualYears,
+) -> data.ClassificationReservesActualYears:
+    """Validate `classification_reserves_actual_years` before the model reads it."""
+    data.CLASSIFICATION_RESERVES_ACTUAL_YEARS.schema.validate(classification_reserves_actual_years)
+    classification_reserves_actual_years = coerce_input_measure(
+        classification_reserves_actual_years,
+        dtype="int",
+        series_id="classification_reserves_actual_years",
+    )
+    for coordinate in data.CLASSIFICATION_RESERVES_ACTUAL_YEARS.required:
+        require_input_domain(classification_reserves_actual_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_reserves_actual_years" + repr(coordinate))
+    return classification_reserves_actual_years
+
+
 def _check_classification_reserves_actual_values(
     classification_reserves_actual_values: data.ClassificationReservesActualValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationReservesActualValues:
     """Validate `classification_reserves_actual_values` before the model reads it."""
-    data.CLASSIFICATION_RESERVES_ACTUAL_VALUES.schema.validate(classification_reserves_actual_values)
+    _active_schema = data.CLASSIFICATION_RESERVES_ACTUAL_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_reserves_actual_values)
     classification_reserves_actual_values = coerce_input_measure(
         classification_reserves_actual_values,
         dtype="float",
         series_id="classification_reserves_actual_values",
     )
-    for coordinate in data.CLASSIFICATION_RESERVES_ACTUAL_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_reserves_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_reserves_actual_values" + repr(coordinate))
     return classification_reserves_actual_values
 
 
+def _check_classification_remittances_reported_codes(
+    classification_remittances_reported_codes: data.ClassificationRemittancesReportedCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationRemittancesReportedCodes:
+    """Validate `classification_remittances_reported_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_REMITTANCES_REPORTED_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_remittances_reported_codes)
+    classification_remittances_reported_codes = coerce_input_measure(
+        classification_remittances_reported_codes,
+        dtype="string",
+        series_id="classification_remittances_reported_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_remittances_reported_codes[coordinate], {"enum": frozenset({"Rem.R.2000", "Rem.R.2001", "Rem.R.2002", "Rem.R.2003", "Rem.R.2004", "Rem.R.2005", "Rem.R.2006", "Rem.R.2007", "Rem.R.2008", "Rem.R.2009", "Rem.R.2010", "Rem.R.2011", "Rem.R.2012", "Rem.R.2013", "Rem.R.2014", "Rem.R.2015", "Rem.R.2016", "Rem.R.2017", "Rem.R.2018", "Rem.R.2019", "Rem.R.2020", "Rem.R.2021", "Rem.R.2022", "Rem.R.2023", "Rem.R.2024", "Rem.R.2025", "Rem.R.2026", "Rem.R.2027", "Rem.R.2028", "Rem.R.2029", "Rem.R.2030", "Rem.R.2031", "Rem.R.2032", "Rem.R.2033", "Rem.R.2034", "Rem.R.2035", "Rem.R.2036", "Rem.R.2037", "Rem.R.2038", "Rem.R.2039", "Rem.R.2040", "Rem.R.2041", "Rem.R.2042", "Rem.R.2043", "Rem.R.2044", "Rem.R.2045", "Rem.R.2046", "Rem.R.2047", "Rem.R.2048", "Rem.R.2049", "Rem.R.2050", "Rem.R.2051", "Rem.R.2052", "Rem.R.2053", "Rem.R.2054", "Rem.R.2055", "Rem.R.2056", "Rem.R.2057", "Rem.R.2058", "Rem.R.2059", "Rem.R.2060"})}, series_id="classification_remittances_reported_codes" + repr(coordinate))
+    return classification_remittances_reported_codes
+
+
+def _check_classification_remittances_reported_years(
+    classification_remittances_reported_years: data.ClassificationRemittancesReportedYears,
+) -> data.ClassificationRemittancesReportedYears:
+    """Validate `classification_remittances_reported_years` before the model reads it."""
+    data.CLASSIFICATION_REMITTANCES_REPORTED_YEARS.schema.validate(classification_remittances_reported_years)
+    classification_remittances_reported_years = coerce_input_measure(
+        classification_remittances_reported_years,
+        dtype="int",
+        series_id="classification_remittances_reported_years",
+    )
+    for coordinate in data.CLASSIFICATION_REMITTANCES_REPORTED_YEARS.required:
+        require_input_domain(classification_remittances_reported_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_remittances_reported_years" + repr(coordinate))
+    return classification_remittances_reported_years
+
+
 def _check_classification_remittances_reported_values(
     classification_remittances_reported_values: data.ClassificationRemittancesReportedValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationRemittancesReportedValues:
     """Validate `classification_remittances_reported_values` before the model reads it."""
-    data.CLASSIFICATION_REMITTANCES_REPORTED_VALUES.schema.validate(classification_remittances_reported_values)
+    _active_schema = data.CLASSIFICATION_REMITTANCES_REPORTED_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_remittances_reported_values)
     classification_remittances_reported_values = coerce_input_measure(
         classification_remittances_reported_values,
         dtype="float",
         series_id="classification_remittances_reported_values",
     )
-    for coordinate in data.CLASSIFICATION_REMITTANCES_REPORTED_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_remittances_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_remittances_reported_values" + repr(coordinate))
     return classification_remittances_reported_values
 
 
+def _check_classification_remittances_actual_codes(
+    classification_remittances_actual_codes: data.ClassificationRemittancesActualCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationRemittancesActualCodes:
+    """Validate `classification_remittances_actual_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_REMITTANCES_ACTUAL_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_remittances_actual_codes)
+    classification_remittances_actual_codes = coerce_input_measure(
+        classification_remittances_actual_codes,
+        dtype="string",
+        series_id="classification_remittances_actual_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_remittances_actual_codes[coordinate], {"enum": frozenset({"Rem.A.2000", "Rem.A.2001", "Rem.A.2002", "Rem.A.2003", "Rem.A.2004", "Rem.A.2005", "Rem.A.2006", "Rem.A.2007", "Rem.A.2008", "Rem.A.2009", "Rem.A.2010", "Rem.A.2011", "Rem.A.2012", "Rem.A.2013", "Rem.A.2014", "Rem.A.2015", "Rem.A.2016", "Rem.A.2017", "Rem.A.2018", "Rem.A.2019", "Rem.A.2020", "Rem.A.2021", "Rem.A.2022", "Rem.A.2023", "Rem.A.2024", "Rem.A.2025", "Rem.A.2026", "Rem.A.2027", "Rem.A.2028", "Rem.A.2029", "Rem.A.2030", "Rem.A.2031", "Rem.A.2032", "Rem.A.2033", "Rem.A.2034", "Rem.A.2035", "Rem.A.2036", "Rem.A.2037", "Rem.A.2038", "Rem.A.2039", "Rem.A.2040", "Rem.A.2041", "Rem.A.2042", "Rem.A.2043", "Rem.A.2044", "Rem.A.2045", "Rem.A.2046", "Rem.A.2047", "Rem.A.2048", "Rem.A.2049", "Rem.A.2050", "Rem.A.2051", "Rem.A.2052", "Rem.A.2053", "Rem.A.2054", "Rem.A.2055", "Rem.A.2056", "Rem.A.2057", "Rem.A.2058", "Rem.A.2059", "Rem.A.2060"})}, series_id="classification_remittances_actual_codes" + repr(coordinate))
+    return classification_remittances_actual_codes
+
+
+def _check_classification_remittances_actual_years(
+    classification_remittances_actual_years: data.ClassificationRemittancesActualYears,
+) -> data.ClassificationRemittancesActualYears:
+    """Validate `classification_remittances_actual_years` before the model reads it."""
+    data.CLASSIFICATION_REMITTANCES_ACTUAL_YEARS.schema.validate(classification_remittances_actual_years)
+    classification_remittances_actual_years = coerce_input_measure(
+        classification_remittances_actual_years,
+        dtype="int",
+        series_id="classification_remittances_actual_years",
+    )
+    for coordinate in data.CLASSIFICATION_REMITTANCES_ACTUAL_YEARS.required:
+        require_input_domain(classification_remittances_actual_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_remittances_actual_years" + repr(coordinate))
+    return classification_remittances_actual_years
+
+
 def _check_classification_remittances_actual_values(
     classification_remittances_actual_values: data.ClassificationRemittancesActualValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationRemittancesActualValues:
     """Validate `classification_remittances_actual_values` before the model reads it."""
-    data.CLASSIFICATION_REMITTANCES_ACTUAL_VALUES.schema.validate(classification_remittances_actual_values)
+    _active_schema = data.CLASSIFICATION_REMITTANCES_ACTUAL_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_remittances_actual_values)
     classification_remittances_actual_values = coerce_input_measure(
         classification_remittances_actual_values,
         dtype="float",
         series_id="classification_remittances_actual_values",
     )
-    for coordinate in data.CLASSIFICATION_REMITTANCES_ACTUAL_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_remittances_actual_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_remittances_actual_values" + repr(coordinate))
     return classification_remittances_actual_values
 
 
+def _check_classification_world_growth_reported_codes(
+    classification_world_growth_reported_codes: data.ClassificationWorldGrowthReportedCodes,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.ClassificationWorldGrowthReportedCodes:
+    """Validate `classification_world_growth_reported_codes` before the model reads it."""
+    _active_schema = data.CLASSIFICATION_WORLD_GROWTH_REPORTED_CODES.schema if schema is None else schema
+    _active_schema.validate(classification_world_growth_reported_codes)
+    classification_world_growth_reported_codes = coerce_input_measure(
+        classification_world_growth_reported_codes,
+        dtype="string",
+        series_id="classification_world_growth_reported_codes",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(classification_world_growth_reported_codes[coordinate], {"enum": frozenset({"WGr.2000", "WGr.2001", "WGr.2002", "WGr.2003", "WGr.2004", "WGr.2005", "WGr.2006", "WGr.2007", "WGr.2008", "WGr.2009", "WGr.2010", "WGr.2011", "WGr.2012", "WGr.2013", "WGr.2014", "WGr.2015", "WGr.2016", "WGr.2017", "WGr.2018", "WGr.2019", "WGr.2020", "WGr.2021", "WGr.2022", "WGr.2023", "WGr.2024", "WGr.2025", "WGr.2026", "WGr.2027", "WGr.2028", "WGr.2029", "WGr.2030", "WGr.2031", "WGr.2032", "WGr.2033", "WGr.2034", "WGr.2035", "WGr.2036", "WGr.2037", "WGr.2038", "WGr.2039", "WGr.2040", "WGr.2041", "WGr.2042", "WGr.2043", "WGr.2044", "WGr.2045", "WGr.2046", "WGr.2047", "WGr.2048", "WGr.2049", "WGr.2050", "WGr.2051", "WGr.2052", "WGr.2053", "WGr.2054", "WGr.2055", "WGr.2056", "WGr.2057", "WGr.2058", "WGr.2059", "WGr.2060"})}, series_id="classification_world_growth_reported_codes" + repr(coordinate))
+    return classification_world_growth_reported_codes
+
+
+def _check_classification_world_growth_reported_years(
+    classification_world_growth_reported_years: data.ClassificationWorldGrowthReportedYears,
+) -> data.ClassificationWorldGrowthReportedYears:
+    """Validate `classification_world_growth_reported_years` before the model reads it."""
+    data.CLASSIFICATION_WORLD_GROWTH_REPORTED_YEARS.schema.validate(classification_world_growth_reported_years)
+    classification_world_growth_reported_years = coerce_input_measure(
+        classification_world_growth_reported_years,
+        dtype="int",
+        series_id="classification_world_growth_reported_years",
+    )
+    for coordinate in data.CLASSIFICATION_WORLD_GROWTH_REPORTED_YEARS.required:
+        require_input_domain(classification_world_growth_reported_years[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="classification_world_growth_reported_years" + repr(coordinate))
+    return classification_world_growth_reported_years
+
+
 def _check_classification_world_growth_reported_values(
     classification_world_growth_reported_values: data.ClassificationWorldGrowthReportedValues,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.ClassificationWorldGrowthReportedValues:
     """Validate `classification_world_growth_reported_values` before the model reads it."""
-    data.CLASSIFICATION_WORLD_GROWTH_REPORTED_VALUES.schema.validate(classification_world_growth_reported_values)
+    _active_schema = data.CLASSIFICATION_WORLD_GROWTH_REPORTED_VALUES.schema if schema is None else schema
+    _active_schema.validate(classification_world_growth_reported_values)
     classification_world_growth_reported_values = coerce_input_measure(
         classification_world_growth_reported_values,
         dtype="float",
         series_id="classification_world_growth_reported_values",
     )
-    for coordinate in data.CLASSIFICATION_WORLD_GROWTH_REPORTED_VALUES.required:
+    for coordinate in _active_schema.domain:
         require_input_domain(classification_world_growth_reported_values[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_world_growth_reported_values" + repr(coordinate))
     return classification_world_growth_reported_values
 
@@ -438,6 +764,105 @@ def _check_classification_ci_components_contribution(
     for coordinate in data.CLASSIFICATION_CI_COMPONENTS_CONTRIBUTION.required:
         require_input_domain(classification_ci_components_contribution[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="classification_ci_components_contribution" + repr(coordinate))
     return classification_ci_components_contribution
+
+
+def _check_data_rem_year_headers(
+    data_rem_year_headers: data.DataRemYearHeaders,
+) -> data.DataRemYearHeaders:
+    """Validate `data_rem_year_headers` before the model reads it."""
+    data.DATA_REM_YEAR_HEADERS.schema.validate(data_rem_year_headers)
+    data_rem_year_headers = coerce_input_measure(
+        data_rem_year_headers,
+        dtype="int",
+        series_id="data_rem_year_headers",
+    )
+    for coordinate in data.DATA_REM_YEAR_HEADERS.required:
+        require_input_domain(data_rem_year_headers[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="data_rem_year_headers" + repr(coordinate))
+    return data_rem_year_headers
+
+
+def _check_data_rem_ifs_code(data_rem_ifs_code: int | str) -> int | str:
+    """Validate `data_rem_ifs_code` before the model reads it."""
+    data_rem_ifs_code = coerce_input_measure(
+        data_rem_ifs_code,
+        dtype="int",
+        series_id="data_rem_ifs_code",
+    )
+    require_input_domain(data_rem_ifs_code, {"between": {"min": 1, "max": 9999}}, series_id="data_rem_ifs_code")
+    return data_rem_ifs_code
+
+
+def _check_data_rem_by_year(
+    data_rem_by_year: data.DataRemByYear,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.DataRemByYear:
+    """Validate `data_rem_by_year` before the model reads it."""
+    _active_schema = data.DATA_REM_BY_YEAR.schema if schema is None else schema
+    _active_schema.validate(data_rem_by_year)
+    data_rem_by_year = coerce_input_measure(
+        data_rem_by_year,
+        dtype="float",
+        series_id="data_rem_by_year",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(data_rem_by_year[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="data_rem_by_year" + repr(coordinate))
+    return data_rem_by_year
+
+
+def _check_data_gdpusd_year_headers(
+    data_gdpusd_year_headers: data.DataGdpusdYearHeaders,
+) -> data.DataGdpusdYearHeaders:
+    """Validate `data_gdpusd_year_headers` before the model reads it."""
+    data.DATA_GDPUSD_YEAR_HEADERS.schema.validate(data_gdpusd_year_headers)
+    data_gdpusd_year_headers = coerce_input_measure(
+        data_gdpusd_year_headers,
+        dtype="int",
+        series_id="data_gdpusd_year_headers",
+    )
+    for coordinate in data.DATA_GDPUSD_YEAR_HEADERS.required:
+        require_input_domain(data_gdpusd_year_headers[coordinate], {"between": {"min": 1990, "max": 2100}}, series_id="data_gdpusd_year_headers" + repr(coordinate))
+    return data_gdpusd_year_headers
+
+
+def _check_data_gdpusd_country_code(data_gdpusd_country_code: int | str) -> int | str:
+    """Validate `data_gdpusd_country_code` before the model reads it."""
+    data_gdpusd_country_code = coerce_input_measure(
+        data_gdpusd_country_code,
+        dtype="int",
+        series_id="data_gdpusd_country_code",
+    )
+    require_input_domain(data_gdpusd_country_code, {"between": {"min": 1, "max": 9999}}, series_id="data_gdpusd_country_code")
+    return data_gdpusd_country_code
+
+
+def _check_data_gdpusd_by_year(
+    data_gdpusd_by_year: data.DataGdpusdByYear,
+    *,
+    schema: TensorSchema | None = None,
+) -> data.DataGdpusdByYear:
+    """Validate `data_gdpusd_by_year` before the model reads it."""
+    _active_schema = data.DATA_GDPUSD_BY_YEAR.schema if schema is None else schema
+    _active_schema.validate(data_gdpusd_by_year)
+    data_gdpusd_by_year = coerce_input_measure(
+        data_gdpusd_by_year,
+        dtype="float",
+        series_id="data_gdpusd_by_year",
+    )
+    for coordinate in _active_schema.domain:
+        require_input_domain(data_gdpusd_by_year[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="data_gdpusd_by_year" + repr(coordinate))
+    return data_gdpusd_by_year
+
+
+def _check_data_gdpusd_ifs_code(data_gdpusd_ifs_code: int | str) -> int | str:
+    """Validate `data_gdpusd_ifs_code` before the model reads it."""
+    data_gdpusd_ifs_code = coerce_input_measure(
+        data_gdpusd_ifs_code,
+        dtype="int",
+        series_id="data_gdpusd_ifs_code",
+    )
+    require_input_domain(data_gdpusd_ifs_code, {"between": {"min": 1, "max": 9999}}, series_id="data_gdpusd_ifs_code")
+    return data_gdpusd_ifs_code
 
 
 def _check_input4_interest_rate(
@@ -1928,17 +2353,20 @@ def _check_ci_summary_debt_carrying_capacity(
 
 def _check_ci_summary_components_by_year(
     ci_summary_components_by_year: data.CiSummaryComponentsByYear | Unset,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.CiSummaryComponentsByYear | Unset:
     """Validate `ci_summary_components_by_year` before the model reads it."""
     if ci_summary_components_by_year is UNSET:
         return ci_summary_components_by_year
-    data.CI_SUMMARY_COMPONENTS_BY_YEAR.schema.validate(ci_summary_components_by_year)
+    _active_schema = data.CI_SUMMARY_COMPONENTS_BY_YEAR.schema if schema is None else schema
+    _active_schema.validate(ci_summary_components_by_year)
     ci_summary_components_by_year = coerce_input_measure(
         ci_summary_components_by_year,
         dtype="float",
         series_id="ci_summary_components_by_year",
     )
-    for coordinate in data.CI_SUMMARY_COMPONENTS_BY_YEAR.required:
+    for coordinate in _active_schema.domain:
         if ci_summary_components_by_year[coordinate] is UNSET:
             continue
         require_input_domain(ci_summary_components_by_year[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_components_by_year" + repr(coordinate))
@@ -2035,17 +2463,20 @@ def _check_in7_resfin_dom_st_interest(
 
 def _check_ci_summary_gdp_us_dollars_billions(
     ci_summary_gdp_us_dollars_billions: data.CiSummaryGdpUsDollarsBillions | Unset,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.CiSummaryGdpUsDollarsBillions | Unset:
     """Validate `ci_summary_gdp_us_dollars_billions` before the model reads it."""
     if ci_summary_gdp_us_dollars_billions is UNSET:
         return ci_summary_gdp_us_dollars_billions
-    data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.schema.validate(ci_summary_gdp_us_dollars_billions)
+    _active_schema = data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.schema if schema is None else schema
+    _active_schema.validate(ci_summary_gdp_us_dollars_billions)
     ci_summary_gdp_us_dollars_billions = coerce_input_measure(
         ci_summary_gdp_us_dollars_billions,
         dtype="float",
         series_id="ci_summary_gdp_us_dollars_billions",
     )
-    for coordinate in data.CI_SUMMARY_GDP_US_DOLLARS_BILLIONS.required:
+    for coordinate in _active_schema.domain:
         if ci_summary_gdp_us_dollars_billions[coordinate] is UNSET:
             continue
         require_input_domain(ci_summary_gdp_us_dollars_billions[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_gdp_us_dollars_billions" + repr(coordinate))
@@ -2054,17 +2485,20 @@ def _check_ci_summary_gdp_us_dollars_billions(
 
 def _check_ci_summary_remittances_gross_us_dollars_billions(
     ci_summary_remittances_gross_us_dollars_billions: data.CiSummaryRemittancesGrossUsDollarsBillions | Unset,
+    *,
+    schema: TensorSchema | None = None,
 ) -> data.CiSummaryRemittancesGrossUsDollarsBillions | Unset:
     """Validate `ci_summary_remittances_gross_us_dollars_billions` before the model reads it."""
     if ci_summary_remittances_gross_us_dollars_billions is UNSET:
         return ci_summary_remittances_gross_us_dollars_billions
-    data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.schema.validate(ci_summary_remittances_gross_us_dollars_billions)
+    _active_schema = data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.schema if schema is None else schema
+    _active_schema.validate(ci_summary_remittances_gross_us_dollars_billions)
     ci_summary_remittances_gross_us_dollars_billions = coerce_input_measure(
         ci_summary_remittances_gross_us_dollars_billions,
         dtype="float",
         series_id="ci_summary_remittances_gross_us_dollars_billions",
     )
-    for coordinate in data.CI_SUMMARY_REMITTANCES_GROSS_US_DOLLARS_BILLIONS.required:
+    for coordinate in _active_schema.domain:
         if ci_summary_remittances_gross_us_dollars_billions[coordinate] is UNSET:
             continue
         require_input_domain(ci_summary_remittances_gross_us_dollars_billions[coordinate], {"real_between": {"min": -1000000000000000.0, "max": 1000000000000000.0}}, series_id="ci_summary_remittances_gross_us_dollars_billions" + repr(coordinate))
@@ -2149,15 +2583,34 @@ def _check_pv_base_input_output_cumulative(
 
 
 CHECKS = {
+    "cpia_year_headers": _check_cpia_year_headers,
+    "cpia_ifs_code": _check_cpia_ifs_code,
+    "cpia_score_by_year": _check_cpia_score_by_year,
     "blend_ibrd_group_a_pricing": _check_blend_ibrd_group_a_pricing,
     "blend_sofr_swap_curve": _check_blend_sofr_swap_curve,
+    "classification_cpia_reported_codes": _check_classification_cpia_reported_codes,
+    "classification_cpia_reported_years": _check_classification_cpia_reported_years,
     "classification_cpia_reported_values": _check_classification_cpia_reported_values,
+    "classification_growth_reported_codes": _check_classification_growth_reported_codes,
+    "classification_growth_reported_years": _check_classification_growth_reported_years,
     "classification_growth_reported_values": _check_classification_growth_reported_values,
+    "classification_growth_actual_codes": _check_classification_growth_actual_codes,
+    "classification_growth_actual_years": _check_classification_growth_actual_years,
     "classification_growth_actual_values": _check_classification_growth_actual_values,
+    "classification_reserves_reported_codes": _check_classification_reserves_reported_codes,
+    "classification_reserves_reported_years": _check_classification_reserves_reported_years,
     "classification_reserves_reported_values": _check_classification_reserves_reported_values,
+    "classification_reserves_actual_codes": _check_classification_reserves_actual_codes,
+    "classification_reserves_actual_years": _check_classification_reserves_actual_years,
     "classification_reserves_actual_values": _check_classification_reserves_actual_values,
+    "classification_remittances_reported_codes": _check_classification_remittances_reported_codes,
+    "classification_remittances_reported_years": _check_classification_remittances_reported_years,
     "classification_remittances_reported_values": _check_classification_remittances_reported_values,
+    "classification_remittances_actual_codes": _check_classification_remittances_actual_codes,
+    "classification_remittances_actual_years": _check_classification_remittances_actual_years,
     "classification_remittances_actual_values": _check_classification_remittances_actual_values,
+    "classification_world_growth_reported_codes": _check_classification_world_growth_reported_codes,
+    "classification_world_growth_reported_years": _check_classification_world_growth_reported_years,
     "classification_world_growth_reported_values": _check_classification_world_growth_reported_values,
     "classification_ifs_code": _check_classification_ifs_code,
     "classification_iso_alpha3": _check_classification_iso_alpha3,
@@ -2182,6 +2635,13 @@ CHECKS = {
     "classification_ci_class_2018_oct": _check_classification_ci_class_2018_oct,
     "classification_ci_components_share": _check_classification_ci_components_share,
     "classification_ci_components_contribution": _check_classification_ci_components_contribution,
+    "data_rem_year_headers": _check_data_rem_year_headers,
+    "data_rem_ifs_code": _check_data_rem_ifs_code,
+    "data_rem_by_year": _check_data_rem_by_year,
+    "data_gdpusd_year_headers": _check_data_gdpusd_year_headers,
+    "data_gdpusd_country_code": _check_data_gdpusd_country_code,
+    "data_gdpusd_by_year": _check_data_gdpusd_by_year,
+    "data_gdpusd_ifs_code": _check_data_gdpusd_ifs_code,
     "input4_interest_rate": _check_input4_interest_rate,
     "input4_grace_period": _check_input4_grace_period,
     "input4_loan_maturity": _check_input4_loan_maturity,

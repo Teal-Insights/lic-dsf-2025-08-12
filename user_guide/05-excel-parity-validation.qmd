@@ -2,34 +2,39 @@
 title: "Excel parity validation"
 ---
 
-LIC-DSF 2025-08-12 includes a FormulaEvaluator parity check for the generated `lic_dsf_2025_08_12` package. The test evaluates the extraction graph and compares those cells to keyword-only `compute_*` results from the exported library.
+LIC-DSF 2025-08-12 includes an exported validation bundle that checks the generated `lic_dsf_2025_08_12` package against the extraction graph. The test evaluates the graph with FormulaEvaluator, applies the same inputs through keyword-only `compute_*` functions, and compares outputs cell by cell.
 
 ## Current reference result
 
-The current reference run is **PASS**: **14,404 / 14,404**
+The current reference run is **PASS**: **35,475 / 35,475**
 cell-level comparisons passed at `atol = 1e-06, rtol = 1e-12`.
 
 - Result: **PASS**
-- Generated: `2026-12-14T23:56:03+00:00`
-- Passed: **14,404**
+- Generated: `2026-12-17T04:00:51+00:00`
+- Passed: **35,475**
 - Failed: **0**
 - Pass rate: **100.00%**
 - Acceptance bar: **100.00%**
-- Evidence: **formula_evaluator**
+- Evidence: **exported_library**
 
-The current run covers **14,404** cell-level comparisons against the FormulaEvaluator.
+The sweep covers **35,475** cell-level comparisons against the FormulaEvaluator.
 
 ## What Was Tested
 
-The validation compares `lic_dsf_2025_08_12` `compute_*` results against excel-grapher's FormulaEvaluator on the extraction graph, using the workbook's default scenario. It does not drive Microsoft Excel or public `set_*` setters.
+The validation imports `lic_dsf_2025_08_12.api`, calls keyword-only `compute_*` for each scenario, and compares those values against excel-grapher's FormulaEvaluator on the same input cells.
 
 ## Inspect Or Re-run
 
 The validation bundle is shipped in the source repository under `tests/`.
-Rerun the pipeline `validate` stage after export and annotate. Microsoft Excel is not required.
+Microsoft Excel is not required. The source package includes the workbook, bindings, and scenario inputs.
 
 - Reference parity report: `tests/results/reference/parity_report.txt`
 - Validation bundle README: `tests/README.md`
-- Differential test harness: the pipeline `validate` stage (`FormulaEvaluator`)
+- Differential test harness: `tests/differential/differential_test_exported_library.py`
 
-To re-run FormulaEvaluator parity, run the extraction pipeline through the `validate` stage.
+Run the comparison in a checkout of the exported library:
+
+```pwsh
+uv sync --frozen --group validation
+uv run --group validation python -m tests.differential.differential_test_exported_library --layout exported
+```

@@ -144,17 +144,17 @@ from .model import (
 from .runtime import publish
 
 
-@publish(data.REALISM1_EXTERNAL_DEBT_FLOW_COMPONENTS.schema, constants=_CONSTANTS_0, cells=data.REALISM1_EXTERNAL_DEBT_FLOW_COMPONENTS.cells)
+@publish(data.REALISM1_EXTERNAL_DEBT_FLOW_COMPONENTS.schema, constants=_CONSTANTS_0, dynamic_axes=('INDICATOR',), cells=data.REALISM1_EXTERNAL_DEBT_FLOW_COMPONENTS.cells)
 def compute_realism1_external_debt_flow_components(inputs: Realism1ExternalDebtFlowComponentsInputs) -> data.Realism1ExternalDebtFlowComponents:
-    """Compute translated external debt-creating-flow component labels for the Realism 1 tool.
+    """Computes translated external debt-creating-flow component labels for Realism 1.
 
-    Derive the Realism 1 external debt flow decomposition used in forecast-error analysis.
+    Decomposes external debt-creating flows into labelled components for the Realism 1 forecast-error analysis, with the labels along the `INDICATOR` series chosen by the working-language setting.
 
     Args:
-        inputs: Input bundle of named-axis data series and scalar settings supplying the Realism 1 external debt flow decomposition inputs.
+        inputs: Typed input bundle supplying the Realism 1 external debt flow component parameters; its `start_working_language` scalar selects the language used for the component labels.
 
     Returns:
-        A data.Realism1ExternalDebtFlowComponents series containing translated component labels for the external debt-creating-flow decomposition.
+        A `data.Realism1ExternalDebtFlowComponents` dataclass of series giving the translated external debt-creating-flow component labels along the `INDICATOR` coordinate.
     """
     if not isinstance(inputs, Realism1ExternalDebtFlowComponentsInputs):
         raise TypeError(
@@ -182,17 +182,17 @@ def compute_realism1_external_debt_creating_flows(inputs: Realism1ExternalDebtCr
     return model.Model(inputs).realism1_external_debt_creating_flows
 
 
-@publish(data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENT_LABELS.schema, constants=_CONSTANTS_0, cells=data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENT_LABELS.cells)
+@publish(data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENT_LABELS.schema, constants=_CONSTANTS_0, dynamic_axes=('INDICATOR',), cells=data.REALISM1_EXTERNAL_FORECAST_ERROR_COMPONENT_LABELS.cells)
 def compute_realism1_external_forecast_error_component_labels(inputs: Realism1ExternalForecastErrorComponentLabelsInputs) -> data.Realism1ExternalForecastErrorComponentLabels:
     """Compute chart-legend component labels for the Realism 1 external forecast-error pack.
 
-    Resolve the authored component-name series used to label the external forecast-error decomposition and vintage charts.
+    Resolve authored coordinate identities into component names used by the external forecast-error charts, with the INDICATOR axis determined by start_working_language.
 
     Args:
-        inputs: Typed input dataclass carrying the coordinate-identified series from which the external forecast-error component labels are resolved.
+        inputs: Input dataclass containing the source series and language selector used to resolve the chart-legend component labels.
 
     Returns:
-        A `data.Realism1ExternalForecastErrorComponentLabels` series of chart-legend component names for the external forecast-error pack.
+        A data.Realism1ExternalForecastErrorComponentLabels series of chart-legend component names along the INDICATOR axis.
     """
     if not isinstance(inputs, Realism1ExternalForecastErrorComponentLabelsInputs):
         raise TypeError(
@@ -258,17 +258,17 @@ def compute_realism1_external_forecast_error_distribution(inputs: Realism1Extern
     return model.Model(inputs).realism1_external_forecast_error_distribution
 
 
-@publish(data.REALISM1_EXTERNAL_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM1_EXTERNAL_VINTAGE_YEARS.cells)
+@publish(data.REALISM1_EXTERNAL_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM1_EXTERNAL_VINTAGE_YEARS.cells)
 def compute_realism1_external_vintage_years(inputs: Realism1ExternalVintageYearsInputs) -> data.Realism1ExternalVintageYears:
-    """Compute the external vintage debt-path year series for the Realism 1 forecast-error chart block.
+    """Compute the Realism 1 external vintage debt-path year series.
 
-    Resolve the authored coordinate identities to expose the Realism 1 external vintage years used in the forecast-error chart data.
+    Builds the external vintage debt-path chart block for the Realism 1 forecast-error tool, keyed along TIME_PERIOD by the first projection year.
 
     Args:
-        inputs: Typed input dataclass carrying the coordinate and value series required to compute the Realism 1 external vintage years.
+        inputs: Typed input series and scalars supplying the first projection year and the authored coordinate identities that determine the TIME_PERIOD keys.
 
     Returns:
-        Typed data series of external vintage years, with the year axis copied into the external vintage debt-path chart block.
+        A data.Realism1ExternalVintageYears typed series holding the external vintage debt-path values along the copied year axis.
     """
     if not isinstance(inputs, Realism1ExternalVintageYearsInputs):
         raise TypeError(
@@ -296,17 +296,17 @@ def compute_realism1_external_vintage_debt_paths(inputs: Realism1ExternalVintage
     return model.Model(inputs).realism1_external_vintage_debt_paths
 
 
-@publish(data.REALISM1_PUBLIC_DEBT_FLOW_COMPONENTS.schema, constants=_CONSTANTS_6, cells=data.REALISM1_PUBLIC_DEBT_FLOW_COMPONENTS.cells)
+@publish(data.REALISM1_PUBLIC_DEBT_FLOW_COMPONENTS.schema, constants=_CONSTANTS_6, dynamic_axes=('INDICATOR',), cells=data.REALISM1_PUBLIC_DEBT_FLOW_COMPONENTS.cells)
 def compute_realism1_public_debt_flow_components(inputs: Realism1PublicDebtFlowComponentsInputs) -> data.Realism1PublicDebtFlowComponents:
-    """Compute translated public debt-creating-flow component labels for Realism 1.
+    """Compute translated component labels for the public debt-creating-flow decomposition.
 
-    Resolve the Realism 1 public debt flow decomposition into a labeled output series from authored coordinate identities.
+    Produce the Realism 1 public debt flow component series used in the DSA narrative.
 
     Args:
-        inputs: Inputs dataclass containing the Realism 1 public debt flow component coordinate inputs needed for the computation.
+        inputs: Dataclass input bundle supplying the Realism 1 public debt flow component inputs, including the working-language selector that determines the label keys along INDICATOR.
 
     Returns:
-        A data.Realism1PublicDebtFlowComponents series of translated component labels for the public debt-creating-flow decomposition.
+        A data.Realism1PublicDebtFlowComponents series of translated component labels indexed along INDICATOR, with keys determined by the working language.
     """
     if not isinstance(inputs, Realism1PublicDebtFlowComponentsInputs):
         raise TypeError(
@@ -334,17 +334,17 @@ def compute_realism1_public_debt_creating_flows(inputs: Realism1PublicDebtCreati
     return model.Model(inputs).realism1_public_debt_creating_flows
 
 
-@publish(data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENT_LABELS.schema, constants=_CONSTANTS_6, cells=data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENT_LABELS.cells)
+@publish(data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENT_LABELS.schema, constants=_CONSTANTS_6, dynamic_axes=('INDICATOR',), cells=data.REALISM1_PUBLIC_FORECAST_ERROR_COMPONENT_LABELS.cells)
 def compute_realism1_public_forecast_error_component_labels(inputs: Realism1PublicForecastErrorComponentLabelsInputs) -> data.Realism1PublicForecastErrorComponentLabels:
-    """Compute the Realism 1 public forecast-error chart-legend component labels.
+    """Compute the Realism 1 public forecast-error component labels from authored coordinate identities.
 
-    Derives the labelled components of the public forecast-error decomposition so they can be read off as named chart-legend entries.
+    Resolve the chart-legend component names used by the public forecast-error pack.
 
     Args:
-        inputs: Typed input bundle supplying the Realism 1 forecast-error decomposition data over catalog coordinates from which the component labels are derived.
+        inputs: Typed input series supplying the authored coordinate identities; keys along INDICATOR are determined by start_working_language.
 
     Returns:
-        A `data.Realism1PublicForecastErrorComponentLabels` series of chart-legend component names for the public forecast-error pack.
+        Typed data series of chart-legend component names for the public forecast-error pack.
     """
     if not isinstance(inputs, Realism1PublicForecastErrorComponentLabelsInputs):
         raise TypeError(
@@ -429,17 +429,17 @@ def compute_realism1_public_forecast_error_distribution(inputs: Realism1PublicFo
     return model.Model(inputs).realism1_public_forecast_error_distribution
 
 
-@publish(data.REALISM1_PUBLIC_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM1_PUBLIC_VINTAGE_YEARS.cells)
+@publish(data.REALISM1_PUBLIC_VINTAGE_YEARS.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM1_PUBLIC_VINTAGE_YEARS.cells)
 def compute_realism1_public_vintage_years(inputs: Realism1PublicVintageYearsInputs) -> data.Realism1PublicVintageYears:
-    """Compute the public-vintage debt-path year axis for the Realism 1 forecast-error tool.
+    """Compute the Realism 1 public vintage years series from the supplied input bundle.
 
-    Maps the Realism 1 public vintage inputs onto the year coordinates used by the public vintage debt-path chart block (feeding Output 4-1).
+    Produces the public vintage debt-path chart year coordinates used by the Realism 1 public vintage output, with TIME_PERIOD keys anchored to the current year.
 
     Args:
-        inputs: Keyword-only bundle of Realism 1 public vintage coordinate inputs supplying the year-axis cells for the public vintage debt-path block.
+        inputs: Typed Realism1PublicVintageYearsInputs bundle containing the authored coordinate identities and current-year scalar needed to construct the public vintage years series.
 
     Returns:
-        Typed data.Realism1PublicVintageYears series holding the year axis copied into the public vintage debt-path chart block.
+        A typed data.Realism1PublicVintageYears series containing the year axis copied into the public vintage debt-path chart block.
     """
     if not isinstance(inputs, Realism1PublicVintageYearsInputs):
         raise TypeError(
@@ -505,17 +505,17 @@ def compute_realism2_underlying_growth_multiplier_labels(inputs: Realism2Underly
     return model.Model(inputs).realism2_underlying_growth_multiplier_labels
 
 
-@publish(data.REALISM2_FISCAL_ADJUSTMENT_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM2_FISCAL_ADJUSTMENT_YEARS.cells)
+@publish(data.REALISM2_FISCAL_ADJUSTMENT_YEARS.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_FISCAL_ADJUSTMENT_YEARS.cells)
 def compute_realism2_fiscal_adjustment_years(inputs: Realism2FiscalAdjustmentYearsInputs) -> data.Realism2FiscalAdjustmentYears:
-    """Compute the fiscal-adjustment-on-growth year axis for the Realism 2 panel.
+    """Compute fiscal adjustment years for the Realism 2 fiscal-adjustment-on-growth panel.
 
-    Derives the year coordinates used to align the Realism 2 fiscal-adjustment-on-growth series with its reporting grid.
+    Produces the year-axis series needed to place fiscal adjustment along the Realism 2 panel using the authored coordinate identities.
 
     Args:
-        inputs: Input dataclass containing the Realism 2 fiscal-adjustment-on-growth source series and scalars required to construct the year axis.
+        inputs: Typed input bundle supplying the source series and projection-year coordinate used to determine the `TIME_PERIOD` axis for the fiscal-adjustment-on-growth panel.
 
     Returns:
-        A typed data.Realism2FiscalAdjustmentYears series containing the year axis for the fiscal-adjustment-on-growth panel.
+        A `data.Realism2FiscalAdjustmentYears` series giving the computed fiscal adjustment years along the panel's year axis.
     """
     if not isinstance(inputs, Realism2FiscalAdjustmentYearsInputs):
         raise TypeError(
@@ -524,17 +524,17 @@ def compute_realism2_fiscal_adjustment_years(inputs: Realism2FiscalAdjustmentYea
     return model.Model(inputs).realism2_fiscal_adjustment_years
 
 
-@publish(data.REALISM2_UNDERLYING_GROWTH_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM2_UNDERLYING_GROWTH_YEARS.cells)
+@publish(data.REALISM2_UNDERLYING_GROWTH_YEARS.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM2_UNDERLYING_GROWTH_YEARS.cells)
 def compute_realism2_underlying_growth_years(inputs: Realism2UnderlyingGrowthYearsInputs) -> data.Realism2UnderlyingGrowthYears:
-    """Compute the Realism 2 underlying-growth panel over the DSA projection year grid.
+    """Compute the Realism 2 underlying-growth year coordinate series from authored inputs.
 
-    Evaluates the Realism 2 underlying-growth identities from the supplied input bundle to produce the year-indexed underlying-growth series.
+    Derive the TIME_PERIOD axis for the underlying-growth panel, anchored at the first projection year.
 
     Args:
-        inputs: Bundle of typed data series supplying the Realism 2 underlying-growth inputs, indexed over catalog coordinates; the year axis is carried through into the underlying-growth panel.
+        inputs: Typed inputs dataclass carrying the first projection year used to establish the TIME_PERIOD coordinate domain.
 
     Returns:
-        Typed data series of underlying-growth values over the year axis copied into the underlying-growth panel.
+        A data.Realism2UnderlyingGrowthYears series whose TIME_PERIOD keys are the projection-year year axis copied into the underlying-growth panel.
     """
     if not isinstance(inputs, Realism2UnderlyingGrowthYearsInputs):
         raise TypeError(
@@ -619,17 +619,17 @@ def compute_realism2_underlying_growth(inputs: Realism2UnderlyingGrowthInputs) -
     return model.Model(inputs).realism2_underlying_growth
 
 
-@publish(data.REALISM3_INVESTMENT_YEARS.schema, constants=_CONSTANTS_5, cells=data.REALISM3_INVESTMENT_YEARS.cells)
+@publish(data.REALISM3_INVESTMENT_YEARS.schema, constants=_CONSTANTS_5, dynamic_axes=('TIME_PERIOD',), cells=data.REALISM3_INVESTMENT_YEARS.cells)
 def compute_realism3_investment_years(inputs: Realism3InvestmentYearsInputs) -> data.Realism3InvestmentYears:
-    """Compute the Realism 3 investment-year axis.
+    """Compute the Realism 3 investment-years series for the public/private investment vintage-comparison chart.
 
-    Produces the year series used by the public/private investment vintage-comparison chart from the supplied Realism 3 inputs.
+    Derive the year-indexed investment values from authored coordinate identities, with keys along the TIME_PERIOD axis set by the first projection year.
 
     Args:
-        inputs: Typed Realism3InvestmentYearsInputs bundle containing the authored coordinate inputs for the Realism 3 investment-year computation.
+        inputs: A Realism3InvestmentYearsInputs dataclass containing the scalar projection settings and typed data series coordinates needed to compute the Realism 3 investment-years series.
 
     Returns:
-        A data.Realism3InvestmentYears series representing the year axis for the public/private investment vintage-comparison chart.
+        A data.Realism3InvestmentYears series giving the year-axis values used by the Realism 3 public/private investment vintage-comparison chart, indexed along TIME_PERIOD from the first projection year.
     """
     if not isinstance(inputs, Realism3InvestmentYearsInputs):
         raise TypeError(
@@ -638,17 +638,17 @@ def compute_realism3_investment_years(inputs: Realism3InvestmentYearsInputs) -> 
     return model.Model(inputs).realism3_investment_years
 
 
-@publish(data.REALISM3_INVESTMENT_PATH_LABELS.schema, constants=_CONSTANTS_14, cells=data.REALISM3_INVESTMENT_PATH_LABELS.cells)
+@publish(data.REALISM3_INVESTMENT_PATH_LABELS.schema, constants=_CONSTANTS_14, dynamic_axes=('INDICATOR',), cells=data.REALISM3_INVESTMENT_PATH_LABELS.cells)
 def compute_realism3_investment_path_labels(inputs: Realism3InvestmentPathLabelsInputs) -> data.Realism3InvestmentPathLabels:
-    """Compute row-legend labels for Realism 3 investment paths across previous and current DSA public and private series.
+    """Compute Realism 3 investment-path labels.
 
-    Build the typed label series that identify previous versus current DSA public and private investment paths for Realism 3 chart output.
+    Derive row legends distinguishing previous and current DSA public and private investment paths.
 
     Args:
-        inputs: Keyword-only Realism3InvestmentPathLabelsInputs dataclass of typed data.* series supplying the coordinate-aligned previous and current DSA public and private investment path values from which row legends are derived.
+        inputs: Typed input bundle providing the authored coordinate identities and working-language context for the Realism 3 investment-path labels.
 
     Returns:
-        A data.Realism3InvestmentPathLabels typed series containing row legends that distinguish previous and current DSA public and private investment paths.
+        A data.Realism3InvestmentPathLabels series containing row legends for previous and current DSA public and private investment paths.
     """
     if not isinstance(inputs, Realism3InvestmentPathLabelsInputs):
         raise TypeError(

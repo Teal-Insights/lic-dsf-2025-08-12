@@ -428,8 +428,6 @@ series:
   data_range: '''Imported data''!J10:AA10'
   layout: series
   internal: {}
-  domain:
-    from_workbook: true
   structure:
     measure:
       concept: OBS_VALUE
@@ -455,8 +453,6 @@ series:
   data_range: '''Imported data''!G59:V59'
   layout: series
   internal: {}
-  domain:
-    from_workbook: true
   structure:
     measure:
       concept: OBS_VALUE

@@ -22,12 +22,12 @@ uv run python -m tests.differential.differential_test_exported_library
 
 ## Re-run from this exported project
 
-Install the `validation` extra (excel-grapher at the same requirement used to
-generate `lic_dsf_2025_08_12`), then rebuild the graph from the shipped
-workbook, bindings, and snapshot:
+Install the `validation` dependency group (pinned in `uv.lock` to the
+excel-grapher version used to generate `lic_dsf_2025_08_12`), then rebuild the
+graph from the shipped workbook, bindings, and snapshot:
 
 ```pwsh
-uv sync --group validation
+uv sync --frozen --group validation
 uv run --group validation python -m tests.differential.differential_test_exported_library --layout exported
 ```
 

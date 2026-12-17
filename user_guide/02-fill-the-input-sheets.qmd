@@ -22,7 +22,7 @@ print(inspect.signature(api.compute_external_dsa_risk_rating_signal))
 }
 ```
 
-The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingSignalInputs`. That bundle has **120** leaves; the overall rating needs **132**. Each name is a snake_case Input-sheet series, or a classification, blend, residual-financing, or engine leaf the rating also reads. You override the yellow Input cells; the snapshot already fills the rest. Unknown override names fail closed.
+The function takes one argument, `inputs`, whose type is `ExternalDsaRiskRatingSignalInputs`. That bundle has **143** leaves; the overall rating needs **155**. Each name is a snake_case Input-sheet series, or a classification, blend, residual-financing, or engine leaf the rating also reads. You override the yellow Input cells; the snapshot already fills the rest. Unknown override names fail closed.
 
 `from_workbook(path)` binds the same leaves from a populated workbook of this vintage, then accepts the same overrides.
 
@@ -76,7 +76,7 @@ pd.DataFrame(
 ).style.hide(axis="index")
 ```
 
-Drop the name filter to see all 120 fields. For a single field, read the attributes directly:
+Drop the name filter to see all 143 fields. For a single field, read the attributes directly:
 
 ```{python}
 tailored = fields["input6_tailored_tests_enabled"]
