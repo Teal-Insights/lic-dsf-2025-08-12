@@ -3477,7 +3477,70 @@ series:
   sheet: Classification
   data_range: "Classification!R16:AB16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - CPIA.2000
+    - CPIA.2001
+    - CPIA.2002
+    - CPIA.2003
+    - CPIA.2004
+    - CPIA.2005
+    - CPIA.2006
+    - CPIA.2007
+    - CPIA.2008
+    - CPIA.2009
+    - CPIA.2010
+    - CPIA.2011
+    - CPIA.2012
+    - CPIA.2013
+    - CPIA.2014
+    - CPIA.2015
+    - CPIA.2016
+    - CPIA.2017
+    - CPIA.2018
+    - CPIA.2019
+    - CPIA.2020
+    - CPIA.2021
+    - CPIA.2022
+    - CPIA.2023
+    - CPIA.2024
+    - CPIA.2025
+    - CPIA.2026
+    - CPIA.2027
+    - CPIA.2028
+    - CPIA.2029
+    - CPIA.2030
+    - CPIA.2031
+    - CPIA.2032
+    - CPIA.2033
+    - CPIA.2034
+    - CPIA.2035
+    - CPIA.2036
+    - CPIA.2037
+    - CPIA.2038
+    - CPIA.2039
+    - CPIA.2040
+    - CPIA.2041
+    - CPIA.2042
+    - CPIA.2043
+    - CPIA.2044
+    - CPIA.2045
+    - CPIA.2046
+    - CPIA.2047
+    - CPIA.2048
+    - CPIA.2049
+    - CPIA.2050
+    - CPIA.2051
+    - CPIA.2052
+    - CPIA.2053
+    - CPIA.2054
+    - CPIA.2055
+    - CPIA.2056
+    - CPIA.2057
+    - CPIA.2058
+    - CPIA.2059
+    - CPIA.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3506,7 +3569,11 @@ series:
   sheet: Classification
   data_range: "Classification!R17:AB17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   structure:
     measure:
       concept: OBS_VALUE
@@ -3568,7 +3635,70 @@ series:
   sheet: Classification
   data_range: "Classification!AF16:AP16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Gr.R.2000
+    - Gr.R.2001
+    - Gr.R.2002
+    - Gr.R.2003
+    - Gr.R.2004
+    - Gr.R.2005
+    - Gr.R.2006
+    - Gr.R.2007
+    - Gr.R.2008
+    - Gr.R.2009
+    - Gr.R.2010
+    - Gr.R.2011
+    - Gr.R.2012
+    - Gr.R.2013
+    - Gr.R.2014
+    - Gr.R.2015
+    - Gr.R.2016
+    - Gr.R.2017
+    - Gr.R.2018
+    - Gr.R.2019
+    - Gr.R.2020
+    - Gr.R.2021
+    - Gr.R.2022
+    - Gr.R.2023
+    - Gr.R.2024
+    - Gr.R.2025
+    - Gr.R.2026
+    - Gr.R.2027
+    - Gr.R.2028
+    - Gr.R.2029
+    - Gr.R.2030
+    - Gr.R.2031
+    - Gr.R.2032
+    - Gr.R.2033
+    - Gr.R.2034
+    - Gr.R.2035
+    - Gr.R.2036
+    - Gr.R.2037
+    - Gr.R.2038
+    - Gr.R.2039
+    - Gr.R.2040
+    - Gr.R.2041
+    - Gr.R.2042
+    - Gr.R.2043
+    - Gr.R.2044
+    - Gr.R.2045
+    - Gr.R.2046
+    - Gr.R.2047
+    - Gr.R.2048
+    - Gr.R.2049
+    - Gr.R.2050
+    - Gr.R.2051
+    - Gr.R.2052
+    - Gr.R.2053
+    - Gr.R.2054
+    - Gr.R.2055
+    - Gr.R.2056
+    - Gr.R.2057
+    - Gr.R.2058
+    - Gr.R.2059
+    - Gr.R.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3597,7 +3727,11 @@ series:
   sheet: Classification
   data_range: "Classification!AF17:AP17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -3661,7 +3795,70 @@ series:
   sheet: Classification
   data_range: "Classification!AQ16:BA16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Gr.A.2000
+    - Gr.A.2001
+    - Gr.A.2002
+    - Gr.A.2003
+    - Gr.A.2004
+    - Gr.A.2005
+    - Gr.A.2006
+    - Gr.A.2007
+    - Gr.A.2008
+    - Gr.A.2009
+    - Gr.A.2010
+    - Gr.A.2011
+    - Gr.A.2012
+    - Gr.A.2013
+    - Gr.A.2014
+    - Gr.A.2015
+    - Gr.A.2016
+    - Gr.A.2017
+    - Gr.A.2018
+    - Gr.A.2019
+    - Gr.A.2020
+    - Gr.A.2021
+    - Gr.A.2022
+    - Gr.A.2023
+    - Gr.A.2024
+    - Gr.A.2025
+    - Gr.A.2026
+    - Gr.A.2027
+    - Gr.A.2028
+    - Gr.A.2029
+    - Gr.A.2030
+    - Gr.A.2031
+    - Gr.A.2032
+    - Gr.A.2033
+    - Gr.A.2034
+    - Gr.A.2035
+    - Gr.A.2036
+    - Gr.A.2037
+    - Gr.A.2038
+    - Gr.A.2039
+    - Gr.A.2040
+    - Gr.A.2041
+    - Gr.A.2042
+    - Gr.A.2043
+    - Gr.A.2044
+    - Gr.A.2045
+    - Gr.A.2046
+    - Gr.A.2047
+    - Gr.A.2048
+    - Gr.A.2049
+    - Gr.A.2050
+    - Gr.A.2051
+    - Gr.A.2052
+    - Gr.A.2053
+    - Gr.A.2054
+    - Gr.A.2055
+    - Gr.A.2056
+    - Gr.A.2057
+    - Gr.A.2058
+    - Gr.A.2059
+    - Gr.A.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3690,7 +3887,11 @@ series:
   sheet: Classification
   data_range: "Classification!AQ17:BA17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -3754,7 +3955,70 @@ series:
   sheet: Classification
   data_range: "Classification!BD16:BN16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Res.R.2000
+    - Res.R.2001
+    - Res.R.2002
+    - Res.R.2003
+    - Res.R.2004
+    - Res.R.2005
+    - Res.R.2006
+    - Res.R.2007
+    - Res.R.2008
+    - Res.R.2009
+    - Res.R.2010
+    - Res.R.2011
+    - Res.R.2012
+    - Res.R.2013
+    - Res.R.2014
+    - Res.R.2015
+    - Res.R.2016
+    - Res.R.2017
+    - Res.R.2018
+    - Res.R.2019
+    - Res.R.2020
+    - Res.R.2021
+    - Res.R.2022
+    - Res.R.2023
+    - Res.R.2024
+    - Res.R.2025
+    - Res.R.2026
+    - Res.R.2027
+    - Res.R.2028
+    - Res.R.2029
+    - Res.R.2030
+    - Res.R.2031
+    - Res.R.2032
+    - Res.R.2033
+    - Res.R.2034
+    - Res.R.2035
+    - Res.R.2036
+    - Res.R.2037
+    - Res.R.2038
+    - Res.R.2039
+    - Res.R.2040
+    - Res.R.2041
+    - Res.R.2042
+    - Res.R.2043
+    - Res.R.2044
+    - Res.R.2045
+    - Res.R.2046
+    - Res.R.2047
+    - Res.R.2048
+    - Res.R.2049
+    - Res.R.2050
+    - Res.R.2051
+    - Res.R.2052
+    - Res.R.2053
+    - Res.R.2054
+    - Res.R.2055
+    - Res.R.2056
+    - Res.R.2057
+    - Res.R.2058
+    - Res.R.2059
+    - Res.R.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3783,7 +4047,11 @@ series:
   sheet: Classification
   data_range: "Classification!BD17:BN17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -3847,7 +4115,70 @@ series:
   sheet: Classification
   data_range: "Classification!BO16:BY16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Res.A.2000
+    - Res.A.2001
+    - Res.A.2002
+    - Res.A.2003
+    - Res.A.2004
+    - Res.A.2005
+    - Res.A.2006
+    - Res.A.2007
+    - Res.A.2008
+    - Res.A.2009
+    - Res.A.2010
+    - Res.A.2011
+    - Res.A.2012
+    - Res.A.2013
+    - Res.A.2014
+    - Res.A.2015
+    - Res.A.2016
+    - Res.A.2017
+    - Res.A.2018
+    - Res.A.2019
+    - Res.A.2020
+    - Res.A.2021
+    - Res.A.2022
+    - Res.A.2023
+    - Res.A.2024
+    - Res.A.2025
+    - Res.A.2026
+    - Res.A.2027
+    - Res.A.2028
+    - Res.A.2029
+    - Res.A.2030
+    - Res.A.2031
+    - Res.A.2032
+    - Res.A.2033
+    - Res.A.2034
+    - Res.A.2035
+    - Res.A.2036
+    - Res.A.2037
+    - Res.A.2038
+    - Res.A.2039
+    - Res.A.2040
+    - Res.A.2041
+    - Res.A.2042
+    - Res.A.2043
+    - Res.A.2044
+    - Res.A.2045
+    - Res.A.2046
+    - Res.A.2047
+    - Res.A.2048
+    - Res.A.2049
+    - Res.A.2050
+    - Res.A.2051
+    - Res.A.2052
+    - Res.A.2053
+    - Res.A.2054
+    - Res.A.2055
+    - Res.A.2056
+    - Res.A.2057
+    - Res.A.2058
+    - Res.A.2059
+    - Res.A.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3876,7 +4207,11 @@ series:
   sheet: Classification
   data_range: "Classification!BO17:BY17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -3940,7 +4275,70 @@ series:
   sheet: Classification
   data_range: "Classification!CB16:CL16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Rem.R.2000
+    - Rem.R.2001
+    - Rem.R.2002
+    - Rem.R.2003
+    - Rem.R.2004
+    - Rem.R.2005
+    - Rem.R.2006
+    - Rem.R.2007
+    - Rem.R.2008
+    - Rem.R.2009
+    - Rem.R.2010
+    - Rem.R.2011
+    - Rem.R.2012
+    - Rem.R.2013
+    - Rem.R.2014
+    - Rem.R.2015
+    - Rem.R.2016
+    - Rem.R.2017
+    - Rem.R.2018
+    - Rem.R.2019
+    - Rem.R.2020
+    - Rem.R.2021
+    - Rem.R.2022
+    - Rem.R.2023
+    - Rem.R.2024
+    - Rem.R.2025
+    - Rem.R.2026
+    - Rem.R.2027
+    - Rem.R.2028
+    - Rem.R.2029
+    - Rem.R.2030
+    - Rem.R.2031
+    - Rem.R.2032
+    - Rem.R.2033
+    - Rem.R.2034
+    - Rem.R.2035
+    - Rem.R.2036
+    - Rem.R.2037
+    - Rem.R.2038
+    - Rem.R.2039
+    - Rem.R.2040
+    - Rem.R.2041
+    - Rem.R.2042
+    - Rem.R.2043
+    - Rem.R.2044
+    - Rem.R.2045
+    - Rem.R.2046
+    - Rem.R.2047
+    - Rem.R.2048
+    - Rem.R.2049
+    - Rem.R.2050
+    - Rem.R.2051
+    - Rem.R.2052
+    - Rem.R.2053
+    - Rem.R.2054
+    - Rem.R.2055
+    - Rem.R.2056
+    - Rem.R.2057
+    - Rem.R.2058
+    - Rem.R.2059
+    - Rem.R.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -3969,7 +4367,11 @@ series:
   sheet: Classification
   data_range: "Classification!CB17:CL17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -4033,7 +4435,70 @@ series:
   sheet: Classification
   data_range: "Classification!CM16:CW16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - Rem.A.2000
+    - Rem.A.2001
+    - Rem.A.2002
+    - Rem.A.2003
+    - Rem.A.2004
+    - Rem.A.2005
+    - Rem.A.2006
+    - Rem.A.2007
+    - Rem.A.2008
+    - Rem.A.2009
+    - Rem.A.2010
+    - Rem.A.2011
+    - Rem.A.2012
+    - Rem.A.2013
+    - Rem.A.2014
+    - Rem.A.2015
+    - Rem.A.2016
+    - Rem.A.2017
+    - Rem.A.2018
+    - Rem.A.2019
+    - Rem.A.2020
+    - Rem.A.2021
+    - Rem.A.2022
+    - Rem.A.2023
+    - Rem.A.2024
+    - Rem.A.2025
+    - Rem.A.2026
+    - Rem.A.2027
+    - Rem.A.2028
+    - Rem.A.2029
+    - Rem.A.2030
+    - Rem.A.2031
+    - Rem.A.2032
+    - Rem.A.2033
+    - Rem.A.2034
+    - Rem.A.2035
+    - Rem.A.2036
+    - Rem.A.2037
+    - Rem.A.2038
+    - Rem.A.2039
+    - Rem.A.2040
+    - Rem.A.2041
+    - Rem.A.2042
+    - Rem.A.2043
+    - Rem.A.2044
+    - Rem.A.2045
+    - Rem.A.2046
+    - Rem.A.2047
+    - Rem.A.2048
+    - Rem.A.2049
+    - Rem.A.2050
+    - Rem.A.2051
+    - Rem.A.2052
+    - Rem.A.2053
+    - Rem.A.2054
+    - Rem.A.2055
+    - Rem.A.2056
+    - Rem.A.2057
+    - Rem.A.2058
+    - Rem.A.2059
+    - Rem.A.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -4062,7 +4527,11 @@ series:
   sheet: Classification
   data_range: "Classification!CM17:CW17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -4126,7 +4595,70 @@ series:
   sheet: Classification
   data_range: "Classification!CY16:DI16"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    enum:
+    - WGr.2000
+    - WGr.2001
+    - WGr.2002
+    - WGr.2003
+    - WGr.2004
+    - WGr.2005
+    - WGr.2006
+    - WGr.2007
+    - WGr.2008
+    - WGr.2009
+    - WGr.2010
+    - WGr.2011
+    - WGr.2012
+    - WGr.2013
+    - WGr.2014
+    - WGr.2015
+    - WGr.2016
+    - WGr.2017
+    - WGr.2018
+    - WGr.2019
+    - WGr.2020
+    - WGr.2021
+    - WGr.2022
+    - WGr.2023
+    - WGr.2024
+    - WGr.2025
+    - WGr.2026
+    - WGr.2027
+    - WGr.2028
+    - WGr.2029
+    - WGr.2030
+    - WGr.2031
+    - WGr.2032
+    - WGr.2033
+    - WGr.2034
+    - WGr.2035
+    - WGr.2036
+    - WGr.2037
+    - WGr.2038
+    - WGr.2039
+    - WGr.2040
+    - WGr.2041
+    - WGr.2042
+    - WGr.2043
+    - WGr.2044
+    - WGr.2045
+    - WGr.2046
+    - WGr.2047
+    - WGr.2048
+    - WGr.2049
+    - WGr.2050
+    - WGr.2051
+    - WGr.2052
+    - WGr.2053
+    - WGr.2054
+    - WGr.2055
+    - WGr.2056
+    - WGr.2057
+    - WGr.2058
+    - WGr.2059
+    - WGr.2060
   structure:
     measure:
       concept: OBS_VALUE
@@ -4155,7 +4687,11 @@ series:
   sheet: Classification
   data_range: "Classification!CY17:DI17"
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
   validation:
     intersect_graph_leaves: false
   structure:
@@ -5229,7 +5765,9 @@ series:
   notes: Ghana CI component contribution values on Classification.
 - id: data_rem_headers
   sheet: data_REM_FINAL
-  data_range: "data_REM_FINAL!A1:U1"
+  data_range:
+  - "data_REM_FINAL!A1:G1"
+  - "data_REM_FINAL!S1:T1"
   layout: series
   constant: {}
   structure:
@@ -5254,7 +5792,57 @@ series:
   series_context:
     TABLE: rem.extract
     INDICATOR: column_header
-  notes: Column headers for the remittances DSA extract.
+  notes: Static text column headers for the remittances DSA extract.
+- id: data_rem_year_headers
+  sheet: data_REM_FINAL
+  data_range: "data_REM_FINAL!H1:R1"
+  layout: series
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions:
+    - id: TIME_PERIOD
+      concept: TIME_PERIOD
+      role: key
+      scope: cell
+      bind:
+        kind: column_header
+        header_row: 1
+        read: int
+  key:
+  - TIME_PERIOD
+  series_context:
+    TABLE: rem.extract
+    INDICATOR: year_header
+  notes: Vintage year column headers for the remittances DSA extract.
+- id: data_rem_updated_date_serial
+  sheet: data_REM_FINAL
+  data_range: "data_REM_FINAL!U1"
+  layout: scalar
+  constant: {}
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions: []
+  key:
+    []
+  series_context:
+    TABLE: rem.extract
+    INDICATOR: updated_date_serial
+  notes: Excel date serial recorded next to the Updated header on the remittances extract.
 - id: data_rem_notes_header
   sheet: data_REM_FINAL
   data_range: "data_REM_FINAL!X1"
@@ -5277,7 +5865,10 @@ series:
   notes: Notes header on the remittances extract.
 - id: data_rem_metadata
   sheet: data_REM_FINAL
-  data_range: "data_REM_FINAL!A2:T2"
+  data_range:
+  - "data_REM_FINAL!A2:B2"
+  - "data_REM_FINAL!D2:G2"
+  - "data_REM_FINAL!S2:T2"
   layout: series
   constant: {}
   structure:
@@ -5302,11 +5893,64 @@ series:
   series_context:
     TABLE: rem.extract
     INDICATOR: extract_metadata
-    REF_AREA: GHA
-  notes: Ghana remittances extract metadata and annual values stored as text.
+  notes: Text metadata fields on the remittances extract row.
+- id: data_rem_ifs_code
+  sheet: data_REM_FINAL
+  data_range: "data_REM_FINAL!C2"
+  layout: scalar
+  input: {}
+  domain:
+    between:
+      min: 1
+      max: 9999
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions: []
+  key:
+    []
+  series_context:
+    TABLE: rem.extract
+    INDICATOR: Country.Code
+  notes: IMF country code matched by remittances lookup formulas.
+- id: data_rem_by_year
+  sheet: data_REM_FINAL
+  data_range: "data_REM_FINAL!H2:R2"
+  layout: series
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: float
+      bind:
+        kind: data_cell
+        read: float
+    dimensions:
+    - id: TIME_PERIOD
+      concept: TIME_PERIOD
+      role: key
+      scope: cell
+      bind:
+        kind: column_header
+        header_row: 1
+        read: int
+  key:
+  - TIME_PERIOD
+  series_context:
+    TABLE: rem.extract
+    INDICATOR: "Gross worker's remittances"
+  notes: Annual gross worker's remittances (USD billions) on data_REM_FINAL.
 - id: data_gdpusd_headers
   sheet: data_GDPUSD
-  data_range: "data_GDPUSD!A1:S1"
+  data_range: "data_GDPUSD!A1:H1"
   layout: series
   constant: {}
   structure:
@@ -5331,7 +5975,38 @@ series:
   series_context:
     TABLE: weo.gdp_usd
     INDICATOR: column_header
-  notes: Column headers for the WEO GDP-USD extract.
+  notes: Static text column headers for the WEO GDP-USD extract.
+- id: data_gdpusd_year_headers
+  sheet: data_GDPUSD
+  data_range: "data_GDPUSD!I1:S1"
+  layout: series
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions:
+    - id: TIME_PERIOD
+      concept: TIME_PERIOD
+      role: key
+      scope: cell
+      bind:
+        kind: column_header
+        header_row: 1
+        read: int
+  key:
+  - TIME_PERIOD
+  series_context:
+    TABLE: weo.gdp_usd
+    INDICATOR: year_header
+  notes: Vintage year column headers for the WEO GDP-USD extract.
 - id: data_gdpusd_country_code_note
   sheet: data_GDPUSD
   data_range: "data_GDPUSD!W1"
@@ -5354,7 +6029,9 @@ series:
   notes: Note that the WEO extract stores IFS codes as numbers.
 - id: data_gdpusd_metadata
   sheet: data_GDPUSD
-  data_range: "data_GDPUSD!A2:S2"
+  data_range:
+  - "data_GDPUSD!A2:B2"
+  - "data_GDPUSD!D2:H2"
   layout: series
   constant: {}
   structure:
@@ -5379,13 +6056,70 @@ series:
   series_context:
     TABLE: weo.gdp_usd
     INDICATOR: extract_metadata
-    REF_AREA: GHA
-  notes: Ghana WEO GDP-USD extract metadata and annual values stored as text.
+  notes: Text metadata fields on the WEO GDP-USD extract row.
+- id: data_gdpusd_country_code
+  sheet: data_GDPUSD
+  data_range: "data_GDPUSD!C2"
+  layout: scalar
+  input: {}
+  domain:
+    between:
+      min: 1
+      max: 9999
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions: []
+  key:
+    []
+  series_context:
+    TABLE: weo.gdp_usd
+    INDICATOR: Country.Code
+  notes: IMF country code matched by WEO GDP-USD lookup formulas.
+- id: data_gdpusd_by_year
+  sheet: data_GDPUSD
+  data_range: "data_GDPUSD!I2:S2"
+  layout: series
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: float
+      bind:
+        kind: data_cell
+        read: float
+    dimensions:
+    - id: TIME_PERIOD
+      concept: TIME_PERIOD
+      role: key
+      scope: cell
+      bind:
+        kind: column_header
+        header_row: 1
+        read: int
+  key:
+  - TIME_PERIOD
+  series_context:
+    TABLE: weo.gdp_usd
+    INDICATOR: Gross domestic product in US dollars
+  notes: Annual gross domestic product in US dollars (billions) on data_GDPUSD.
 - id: data_gdpusd_ifs_code
   sheet: data_GDPUSD
   data_range: "data_GDPUSD!W2"
   layout: scalar
-  constant: {}
+  input: {}
+  domain:
+    between:
+      min: 1
+      max: 9999
   structure:
     measure:
       concept: OBS_VALUE
@@ -5399,8 +6133,7 @@ series:
   series_context:
     TABLE: weo.gdp_usd
     INDICATOR: IFS country code
-    REF_AREA: GHA
-  notes: Ghana IFS code stored as a number on the WEO extract.
+  notes: IFS country code stored as a number in column W on the WEO extract.
 - id: b6_combo_non_mkt_pub_gdp_shock_label
   sheet: B6_combo_non-mkt_pub
   data_range: "'B6_combo_non-mkt_pub'!AA62"

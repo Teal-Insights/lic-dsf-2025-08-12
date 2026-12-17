@@ -2296,10 +2296,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD
@@ -2323,10 +2323,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD
@@ -2350,10 +2350,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD
@@ -9580,10 +9580,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD
@@ -9607,10 +9607,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD
@@ -9634,10 +9634,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: int
+      dtype: float
       bind:
         kind: data_cell
-        read: int
+        read: float
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD

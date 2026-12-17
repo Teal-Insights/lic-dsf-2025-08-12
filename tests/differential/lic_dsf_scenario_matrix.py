@@ -1,20 +1,27 @@
 """Starter graph-oracle scenario matrix for the LIC-DSF IDA21 workbook.
 
 Keep this sweep small: workbook defaults plus a few single-axis shocks on
-graph **leaf** inputs that are already public in ``inputs.bindings.yaml``,
-plus one filled LIC-style country path. Expand with Input 6 factorials once
-that path is green.
+graph **leaf** inputs that are already public series, plus one filled
+LIC-style country path. Expand with Input 6 factorials once that path is green.
 """
 
 from __future__ import annotations
 
+import importlib
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import yaml
-from excel_grapher.series_bindings.ranges import series_data_ranges
-from fastpyxl.utils.cell import column_index_from_string, coordinate_from_string
+from excel_grapher.core.address_keys import parse_address
+from excel_grapher.series_bindings.ranges import expand_data_range, series_data_ranges
+from fastpyxl.utils.cell import (
+    column_index_from_string,
+    coordinate_from_string,
+    get_column_letter,
+)
 
 from .differential_types import Axis, AxisPoint, Scenario
 
@@ -23,9 +30,12 @@ _CHART_HEADER_YEAR0 = 2024
 _CHART_HEADER_COL0 = "D"
 
 # Input cells — confirmed leaves on the Chart Data extraction graph.
+INPUT_CURRENT_YEAR = "'Input 1 - Basics'!C17"
 INPUT_FIRST_PROJECTION_YEAR = "'Input 1 - Basics'!C18"
 INPUT_DISCOUNT_RATE = "'Input 1 - Basics'!C25"
 INPUT_DEBT_DEFINITION = "'Input 1 - Basics'!C33"
+# Exact key for F16's VLOOKUP into the two-row IDA NEW Blend terms table.
+INPUT_BLEND_VARIANT = "'Input 4 - External Financing'!D16"
 INPUT_REER_OVERVALUATION = "'Input 1 - Basics'!C31"
 INPUT_TAILORED_TESTS_ENABLED = "'Input 6 - Tailored Tests'!C6"
 INPUT_WORKING_LANGUAGE = "START!K10"
@@ -72,6 +82,13 @@ SHOCK_TABLE_SERIES_IDS: tuple[str, ...] = (
 TEMPLATE_FIRST_PROJECTION_YEAR = 2024
 PROJECTION_AXIS_SCENARIO_ID = "projection_axis_2025"
 CURRENT_ACCOUNT_INPUT_ID = "input3_input_3_macro_current_account"
+
+# Realism 1 public vintage-year headers are formulas anchored on Input 1!C17.
+VINTAGE_YEAR_SERIES_ID = "realism1_public_vintage_years"
+_VINTAGE_YEAR_ROW = 155
+_VINTAGE_YEAR0 = 2017
+_VINTAGE_COL0 = 8  # H
+_VINTAGE_YEAR_COUNT = 18
 
 
 def projection_axis_shift(scenario: Scenario) -> int:
@@ -145,6 +162,19 @@ def build_axes() -> tuple[Axis, ...]:
                 ),
             ),
         ),
+        # Workbook default is floating. This point is the other exact key.
+        Axis(
+            name="blend_variant",
+            points=(
+                AxisPoint(
+                    label="fixed",
+                    scenario=Scenario(
+                        id="blend_variant_fixed",
+                        inputs={INPUT_BLEND_VARIANT: "IDA NEW Blend fixed"},
+                    ),
+                ),
+            ),
+        ),
         Axis(
             name="tailored_tests",
             points=(
@@ -212,6 +242,18 @@ def build_axes() -> tuple[Axis, ...]:
                 ),
             ),
         ),
+        Axis(
+            name="current_year",
+            points=(
+                AxisPoint(
+                    label="year_2025",
+                    scenario=Scenario(
+                        id="current_year_2025",
+                        inputs={INPUT_CURRENT_YEAR: 2025},
+                    ),
+                ),
+            ),
+        ),
         # Eight standard deviations of real GDP growth makes Growth the
         # rank-1 stress test on the PV debt-to-GDP and debt-service-to-revenue
         # labels. Eight standard deviations of the primary balance and an
@@ -252,6 +294,17 @@ def build_scenarios() -> tuple[Scenario, ...]:
     return tuple(point.scenario for axis in build_axes() for point in axis.points)
 
 
+def public_vintage_year_labels() -> tuple[tuple[str, str], ...]:
+    """Template-year labels for Realism 1 public vintage-year headers."""
+    labels: list[tuple[str, str]] = []
+    for offset in range(_VINTAGE_YEAR_COUNT):
+        year = _VINTAGE_YEAR0 + offset
+        column = get_column_letter(_VINTAGE_COL0 + offset)
+        address = f"'Realism 1 - Forecast Error'!{column}{_VINTAGE_YEAR_ROW}"
+        labels.append((f"{VINTAGE_YEAR_SERIES_ID}[{year}]", address))
+    return tuple(labels)
+
+
 def _scenario_by_row(series: dict[str, Any]) -> dict[int, str]:
     for dimension in series["structure"]["dimensions"]:
         if dimension["id"] == "SCENARIO":
@@ -263,13 +316,8 @@ def _scenario_by_row(series: dict[str, Any]) -> dict[int, str]:
 
 @cache
 def _shock_table_cell_labels() -> tuple[tuple[str, str], ...]:
-    from src.workbook_constraints import (
-        expand_sheet_qualified_range,
-        parse_sheet_qualified_spec,
-    )
-
     document = yaml.safe_load(
-        (_BINDINGS / "outputs.bindings.yaml").read_text(encoding="utf-8")
+        (_bindings_dir() / "outputs.bindings.yaml").read_text(encoding="utf-8")
     )
     by_id = {str(entry["id"]): entry for entry in document["series"]}
     year0_col = column_index_from_string(_CHART_HEADER_COL0)
@@ -283,8 +331,8 @@ def _shock_table_cell_labels() -> tuple[tuple[str, str], ...]:
             ) from exc
         scenario_by_row = _scenario_by_row(series)
         for data_range in series_data_ranges(series):
-            for address in expand_sheet_qualified_range(data_range):
-                _sheet, a1 = parse_sheet_qualified_spec(address)
+            for address in expand_data_range(data_range):
+                _sheet, a1 = parse_address(address)
                 column, row = coordinate_from_string(a1)
                 try:
                     scenario = scenario_by_row[row]
@@ -299,9 +347,73 @@ def _shock_table_cell_labels() -> tuple[tuple[str, str], ...]:
     return tuple(labels)
 
 
+def _bindings_dir() -> Path:
+    module_path = Path(__file__).resolve()
+    exported_bindings = module_path.parents[1] / "bindings"
+    if exported_bindings.is_dir():
+        return exported_bindings
+    return _BINDINGS
+
+
+def _load_package_data() -> ModuleType:
+    """Import the generated ``data`` module in either exported or repo layout."""
+    module_path = Path(__file__).resolve()
+    candidates = (
+        ("lic_dsf_2025_08_12.data", "dist.lic_dsf_2025_08_12.data")
+        if (module_path.parents[1] / "fixtures" / "graph_build.meta.json").is_file()
+        else ("dist.lic_dsf_2025_08_12.data", "lic_dsf_2025_08_12.data")
+    )
+    for module_name in candidates:
+        try:
+            return importlib.import_module(module_name)
+        except ModuleNotFoundError as exc:
+            if exc.name not in {
+                "dist",
+                "dist.lic_dsf_2025_08_12",
+                "lic_dsf_2025_08_12",
+                module_name,
+            }:
+                raise
+    raise ModuleNotFoundError(
+        "Could not import lic_dsf_2025_08_12.data or dist.lic_dsf_2025_08_12.data"
+    )
+
+
+@cache
+def _realism_and_probability_cell_labels() -> tuple[tuple[str, str], ...]:
+    """Template-key labels for all Realism 1–4 and Probability output series."""
+    document = yaml.safe_load(
+        (_bindings_dir() / "outputs-realism.bindings.yaml").read_text(encoding="utf-8")
+    )
+    package_data = _load_package_data()
+    labels: list[tuple[str, str]] = []
+    for entry in document["series"]:
+        series_id = str(entry["id"])
+        attr = series_id.upper()
+        if hasattr(package_data, attr):
+            cells_map: Mapping[tuple[Any, ...], str] = getattr(package_data, attr).cells
+        elif hasattr(package_data, f"{attr}_CELLS"):
+            cells_map = getattr(package_data, f"{attr}_CELLS")
+        else:
+            raise LookupError(
+                f"{package_data.__name__} is missing cell provenance for "
+                f"output series {series_id!r}"
+            )
+        for coord, address in cells_map.items():
+            suffix = ",".join(str(value) for value in coord)
+            label = f"{series_id}[{suffix}]" if suffix else series_id
+            labels.append((label, str(address)))
+    return tuple(labels)
+
+
 def output_cell_labels() -> tuple[tuple[str, str], ...]:
     """``(label, address)`` pairs compared in the graph-oracle sweep."""
-    return RATING_OUTPUT_CELLS + MX_SHOCK_OUTPUT_CELLS + _shock_table_cell_labels()
+    return (
+        RATING_OUTPUT_CELLS
+        + MX_SHOCK_OUTPUT_CELLS
+        + _shock_table_cell_labels()
+        + _realism_and_probability_cell_labels()
+    )
 
 
 def inputs_for_excel(scenario: Scenario) -> dict[str, Any]:

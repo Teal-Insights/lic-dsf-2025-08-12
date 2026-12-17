@@ -38,7 +38,7 @@ series:
 - id: cpia_column_headers
   sheet: 'CPIA'
   data_range:
-  - CPIA!A1:U1
+  - CPIA!A1:H1
   - CPIA!W1
   layout: series
   constant: {}
@@ -61,11 +61,45 @@ series:
   - INDICATOR
   series_context:
     TABLE: cpia.database
-  notes: 'Column titles of the CPIA database extract.'
+  notes: 'Static text column titles of the CPIA database extract.'
+
+- id: cpia_year_headers
+  sheet: 'CPIA'
+  data_range: CPIA!I1:U1
+  layout: series
+  input: {}
+  domain:
+    between:
+      min: 1990
+      max: 2100
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions:
+    - id: TIME_PERIOD
+      concept: TIME_PERIOD
+      role: key
+      scope: cell
+      bind:
+        kind: column_header
+        header_row: 1
+        read: int
+  key:
+  - TIME_PERIOD
+  series_context:
+    TABLE: cpia.database
+    INDICATOR: year_header
+  notes: 'Vintage year column headers of the CPIA database extract.'
 
 - id: cpia_record_fields
   sheet: 'CPIA'
-  data_range: CPIA!A2:H2
+  data_range:
+  - CPIA!A2:B2
+  - CPIA!D2:H2
   layout: series
   constant: {}
   structure:
@@ -88,13 +122,40 @@ series:
   - INDICATOR
   series_context:
     TABLE: cpia.database
-  notes: 'Database, country, and indicator fields of the CPIA record.'
+  notes: 'Text metadata fields of the CPIA record (excluding the numeric IFS code).'
+
+- id: cpia_ifs_code
+  sheet: 'CPIA'
+  data_range: CPIA!C2
+  layout: scalar
+  input: {}
+  domain:
+    between:
+      min: 1
+      max: 9999
+  structure:
+    measure:
+      concept: OBS_VALUE
+      dtype: int
+      bind:
+        kind: data_cell
+        read: int
+    dimensions: []
+  key: []
+  series_context:
+    TABLE: cpia.database
+    INDICATOR: 'Country.IMF Country Code'
+  notes: 'IMF country code matched by CPIA lookup formulas.'
 
 - id: cpia_score_by_year
   sheet: 'CPIA'
   data_range: CPIA!I2:U2
   layout: series
-  constant: {}
+  input: {}
+  domain:
+    real_between:
+      min: -1.0e+15
+      max: 1.0e+15
   structure:
     measure:
       concept: OBS_VALUE
