@@ -3,8 +3,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from enum import StrEnum
+from functools import lru_cache
 from importlib import import_module
 from types import ModuleType
 from typing import Any, Protocol, TypeAlias, TypeGuard, TypeVar, cast, runtime_checkable, Literal, NoReturn, overload
@@ -51,6 +52,7 @@ class XlErrorException(Exception):
             raise TypeError(f'Expected XlError, got {type(code).__name__}')
         self.code = code
         super().__init__(code.value)
+_BLANK_KEY_FOR_RANK: tuple[float, str, bool] = (0.0, '', False)
 _EXCEL_EPOCH = datetime(1899, 12, 30)
 _NUMERIC_MEASURE_DTYPES = frozenset({'float', 'int', 'number'})
 
@@ -65,6 +67,14 @@ class _NamedTensor(Protocol):
         ...
 _PLAIN_SCALAR_TYPES = frozenset({bool, int, float, str, type(None)})
 _SUBSTITUTE_ALL = object()
+
+def _add_matched_sum_cell(total: float, value: CellValue) -> float | CoreXlError:
+    """Add a matched SUMIF/SUMIFS cell: numbers add, errors propagate, others skip."""
+    if isinstance(value, CoreXlError):
+        return value
+    if isinstance(value, numbers.Real) and (not isinstance(value, bool)):
+        return total + float(value)
+    return total
 
 def _apply_cmp(op: str, cmp: int) -> bool:
     if op == '=':
@@ -168,6 +178,10 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
 def _is_measure_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, Sequence) and (not isinstance(value, (str, bytes, bytearray)))
 
+def _is_na_error(value: object) -> bool:
+    """True only for the `#N/A` sentinel, not the literal text `"#N/A"`."""
+    return isinstance(value, CoreXlError) and value is CoreXlError.NA
+
 def _is_named_tensor(value: object) -> TypeGuard[_NamedTensor]:
     return isinstance(value, _NamedTensor) and (not _is_mapping(value))
 
@@ -224,15 +238,17 @@ def _reject_combined_intervals(domain: Mapping[str, Any]) -> None:
     if 'between' in domain and 'real_between' in domain:
         raise ValueError('union domain cannot combine between and real_between constraints')
 
-def _round_half_away_from_zero(number: float, digits: int) -> float:
-    """Round `number` to `digits` places using Excel ROUND (ties away from 0)."""
-    if digits > 308:
+def _round_decimal(number: float, digits: int, rounding: str) -> float:
+    """Round `number` to `digits` places after Excel 15-significant-digit normalization."""
+    normalized = Decimal(format(number, '.15g'))
+    if not normalized.is_finite() or digits > 308:
         return number
     if digits < -308:
         return 0.0
     factor = Decimal(10) ** digits
-    shifted = Decimal(str(number)) * factor
-    return float(shifted.to_integral_value(rounding=ROUND_HALF_UP) / factor)
+    shifted = normalized * factor
+    result = float(shifted.to_integral_value(rounding=rounding) / factor)
+    return 0.0 if result == 0.0 else result
 
 def _same_workbook_needle(stored: object, cell: object) -> bool:
     """Return whether `cell` is the authored workbook needle `stored`.
@@ -294,23 +310,11 @@ def _vector_of(grid: Grid) -> Grid | None:
         return grid
     return None
 
-def _wildcard_to_regex(pattern: str) -> re.Pattern[str]:
-    out: list[str] = ['^']
-    i = 0
-    while i < len(pattern):
-        ch = pattern[i]
-        if ch == '~' and i + 1 < len(pattern):
-            i += 1
-            out.append(re.escape(pattern[i]))
-        elif ch == '*':
-            out.append('.*')
-        elif ch == '?':
-            out.append('.')
-        else:
-            out.append(re.escape(ch))
-        i += 1
-    out.append('$')
-    return re.compile(''.join(out), re.IGNORECASE)
+def _whole_grid_value(grid: Grid) -> object:
+    """Return the single cell of a 1x1 grid, else the full grid array."""
+    if grid.nrows == 1 and grid.ncols == 1:
+        return grid.at(0, 0)
+    return grid.as_array()
 
 def apply_arithmetic(op: str, ln: float, rn: float) -> float | CoreXlError:
     """Apply an Excel arithmetic operator to two coerced numbers."""
@@ -753,13 +757,10 @@ def _as_cell_result(value: object) -> FormulaValue:
         return rows
     return cast(FormulaValue, value)
 
-def _as_grid(arg: CellValue) -> Grid:
-    grid = Grid.wrap(arg)
-    if grid is not None:
-        return grid
-    scalar = Grid.wrap([[arg]])
-    assert scalar is not None
-    return scalar
+def _as_grid(value: CellValue) -> Grid:
+    """Wrap a range/array argument, treating a scalar as a 1x1 grid."""
+    grid = Grid.wrap(value)
+    return grid if grid is not None else Grid(1, 1, None, [[value]])
 
 def _as_scalar(value: object) -> Scalar:
     if isinstance(value, (Range, list, tuple)):
@@ -833,6 +834,7 @@ def _iter_logical_cells(arg: CellValue) -> Iterator[CellValue]:
     yield arg
 
 def _raise_if_error(value: object) -> CellValue:
+    """Raise a scalar error without inspecting members of a range or array."""
     if isinstance(value, CoreXlError):
         raise XlErrorException(value)
     return cast(CellValue, value)
@@ -1037,8 +1039,10 @@ def to_string(value: FormulaValue) -> str:
 def _compare_rank_key(value: FormulaValue) -> tuple[int, float | str | bool]:
     """Return `(type_rank, key)` using Excel's number < text < logical order.
 
-    A blank (`None`) compares as the number `0`. The empty string is text.
-    Comparison never coerces across types.
+    Non-blank comparison never coerces across types. Callers handle blank
+    (`None`) operands before calling this helper so blanks coerce to match the
+    other operand's type (`0.0` for numbers, `""` for text, `False` for
+    booleans).
     """
     if value is None:
         return (0, 0.0)
@@ -1051,13 +1055,28 @@ def _compare_rank_key(value: FormulaValue) -> tuple[int, float | str | bool]:
     return (1, excel_casefold(to_string(value)))
 
 def compare_scalars(op: str, left: FormulaValue, right: FormulaValue) -> bool | CoreXlError:
-    """Compare two scalar cell values using Excel type-rank rules."""
+    """Compare two scalar cell values using Excel type-rank and blank coercion rules.
+
+    Non-blank operands follow Excel's `number < text < logical` order without
+    cross-type coercion. A blank (`None`) operand coerces to match the other
+    operand's type (`0.0` against numbers, `""` against text, `False` against
+    booleans); two blanks compare equal.
+    """
     if isinstance(left, CoreXlError):
         return left
     if isinstance(right, CoreXlError):
         return right
-    left_rank, left_key = _compare_rank_key(left)
-    right_rank, right_key = _compare_rank_key(right)
+    if left is None and right is None:
+        return _apply_cmp(op, 0)
+    if left is None:
+        right_rank, right_key = _compare_rank_key(right)
+        left_rank, left_key = (right_rank, _BLANK_KEY_FOR_RANK[right_rank])
+    elif right is None:
+        left_rank, left_key = _compare_rank_key(left)
+        right_rank, right_key = (left_rank, _BLANK_KEY_FOR_RANK[left_rank])
+    else:
+        left_rank, left_key = _compare_rank_key(left)
+        right_rank, right_key = _compare_rank_key(right)
     if left_rank != right_rank:
         cmp = -1 if left_rank < right_rank else 1
     elif left_key == right_key:
@@ -1252,41 +1271,6 @@ def _iter_aggregate_numbers(*args: CellValue) -> Iterator[float | CoreXlError]:
             return
         yield float(number)
 
-def _value_matches_criteria(cell_value: CellValue, criteria: CellValue) -> bool:
-    if isinstance(criteria, CoreXlError):
-        return False
-    if not isinstance(criteria, str):
-        target = criteria
-        if isinstance(cell_value, CoreXlError):
-            return False
-        if target is None:
-            return cell_value is None
-        if isinstance(target, bool):
-            b = to_bool(cell_value)
-            return not isinstance(b, CoreXlError) and b == target
-        if isinstance(target, (int, float)) and (not isinstance(target, bool)):
-            vn = to_number(cell_value)
-            return not isinstance(vn, CoreXlError) and vn == float(target)
-        return excel_casefold(to_string(cell_value)) == excel_casefold(to_string(target))
-    op, rhs = _parse_countif_criteria(criteria)
-    if isinstance(cell_value, CoreXlError):
-        return False
-    if op is None:
-        if any((ch in rhs for ch in ('*', '?', '~'))):
-            rx = _wildcard_to_regex(rhs)
-            return rx.match(to_string(cell_value)) is not None
-        return excel_casefold(to_string(cell_value)) == excel_casefold(rhs)
-    try:
-        rhs_num = float(rhs) if rhs != '' else 0.0
-    except ValueError:
-        rhs_num = None
-    if rhs_num is not None:
-        vn = to_number(cell_value)
-        if isinstance(vn, CoreXlError):
-            return False
-        return _criteria_compare(op, vn, rhs_num)
-    return _criteria_compare(op, excel_casefold(to_string(cell_value)), excel_casefold(rhs))
-
 def _values_match(a: object, b: object) -> bool:
     a = _as_scalar(a)
     b = _as_scalar(b)
@@ -1319,16 +1303,6 @@ def average_cells(*args: CellValue) -> float | CoreXlError:
     if count == 0:
         return CoreXlError.DIV
     return float(total / count)
-
-def countif_cells(range_values: CellValue, criteria: CellValue) -> int | CoreXlError:
-    """Count cells matching criteria.
-
-    Error cells in the range are skipped (Excel COUNTIF semantics), not
-    propagated. Criteria that are themselves an `XlError` propagate.
-    """
-    if isinstance(criteria, CoreXlError):
-        return criteria
-    return sum((1 for v in _iter_arg_cells(range_values) if _value_matches_criteria(v, criteria)))
 
 def exp_number(*args: CellValue) -> float | CoreXlError:
     """Return e raised to the power of a number (Excel ``EXP``)."""
@@ -1375,14 +1349,16 @@ def index_cells(array: object, row_num: object=None, col_num: object=None) -> ob
     """Excel INDEX over a lazy grid or nested-list array.
 
     Returns a scalar cell value, or a row/column slice (`Range` or nested list)
-    when only one of `row_num` / `col_num` selects a vector.
+    when only one of `row_num` / `col_num` selects a multi-cell vector.
 
     A `row_num` or `col_num` of `0` selects the entire column or row (Excel
-    whole-vector form). Both `0` returns the full array. `col_num is None` is
-    the two-argument form: a vector index, or `#REF!` when `array` has more
-    than one row and column. Callers pass `0` for an empty third argument
-    (`INDEX(array, row,)`).
+    whole-vector form). Both `0` returns the full array (or the single cell
+    when 1x1). `col_num is None` is the two-argument form: a vector index, or
+    `#REF!` when `array` has more than one row and column. Callers pass `0` for
+    an empty third argument (`INDEX(array, row,)`).
     """
+    if isinstance(array, CoreXlError):
+        return array
     grid = Grid.wrap(array)
     if grid is None:
         return CoreXlError.VALUE
@@ -1406,7 +1382,7 @@ def index_cells(array: object, row_num: object=None, col_num: object=None) -> ob
             return cn
         col = int(cn)
         if col == 0:
-            return grid.as_array()
+            return _whole_grid_value(grid)
         if col < 1 or col > ncols:
             return CoreXlError.REF
         if nrows == 1:
@@ -1421,7 +1397,7 @@ def index_cells(array: object, row_num: object=None, col_num: object=None) -> ob
     row = int(rn)
     if col_omitted:
         if row == 0:
-            return grid.as_array()
+            return _whole_grid_value(grid)
         if nrows == 1:
             if row < 1 or row > ncols:
                 return CoreXlError.REF
@@ -1439,7 +1415,7 @@ def index_cells(array: object, row_num: object=None, col_num: object=None) -> ob
         return cn
     col = int(cn)
     if row == 0 and col == 0:
-        return grid.as_array()
+        return _whole_grid_value(grid)
     if row == 0:
         if col < 1 or col > ncols:
             return CoreXlError.REF
@@ -1855,7 +1831,8 @@ def right_chars(text: CellValue, num_chars: CellValue=1) -> str | CoreXlError:
 def round_number(number: CellValue, num_digits: CellValue) -> float | CoreXlError:
     """Round a number to the given number of digits (Excel `ROUND`).
 
-    Halfway cases round away from zero (`ROUND(2.5, 0)` is `3`), matching Excel
+    Normalizes to 15 significant digits first (matching Excel's rounding
+    precision) and rounds halfway cases away from zero (`ROUND(2.5, 0)` is `3`)
     rather than Python's ties-to-even `round`.
     """
     n = to_number(number)
@@ -1864,21 +1841,22 @@ def round_number(number: CellValue, num_digits: CellValue) -> float | CoreXlErro
     d = to_number(num_digits)
     if isinstance(d, CoreXlError):
         return d
-    return _round_half_away_from_zero(n, int(d))
+    return _round_decimal(n, int(d), ROUND_HALF_UP)
 
 def rounddown_number(number: CellValue, num_digits: CellValue) -> float | CoreXlError:
-    """Round a number down to the given number of digits."""
+    """Round a number down toward zero to the given number of digits (Excel `ROUNDDOWN`).
+
+    Normalizes to 15 significant digits before truncating toward zero so binary
+    floating-point residue slightly below a decimal boundary (such as
+    `1.005 * 100`) does not drop an extra unit.
+    """
     n = to_number(number)
     if isinstance(n, CoreXlError):
         return n
     d = to_number(num_digits)
     if isinstance(d, CoreXlError):
         return d
-    digits = int(d)
-    factor = 10 ** digits
-    if n >= 0:
-        return float(math.floor(n * factor) / factor)
-    return float(math.ceil(n * factor) / factor)
+    return _round_decimal(n, int(d), ROUND_DOWN)
 
 def stdev_cells(*args: CellValue) -> float | CoreXlError:
     """Return sample standard deviation of numeric cells."""
@@ -2146,8 +2124,281 @@ def vlookup_cells(lookup_value: object, table_array: object, col_index_num: obje
         return CoreXlError.NA
     return grid.at(last_match_idx, col_index - 1)
 
+@lru_cache(maxsize=256)
+def wildcard_regex(pattern: str, *, anchored: bool, trailing_tilde_literal: bool=True) -> re.Pattern[str]:
+    """Compile an Excel wildcard pattern into a case-insensitive regex.
+
+    `*` matches any run of characters (including line breaks), `?` any single
+    character (including line breaks), and `~` escapes the next character.
+    Criteria functions (`COUNTIF`, `SUMIF`, …) match the whole string
+    (`anchored=True`) and treat a trailing `~` as literal; `SEARCH` finds the
+    pattern anywhere (`anchored=False`) and ignores a trailing `~`.
+
+    Args:
+        pattern: Excel wildcard text.
+        anchored: Whether the regex must match the whole string.
+        trailing_tilde_literal: Whether a trailing unescaped `~` matches a
+            literal tilde (`True` for criteria functions, `False` for `SEARCH`).
+
+    Returns:
+        The compiled pattern.
+    """
+    out: list[str] = ['\\A'] if anchored else []
+    i = 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == '~':
+            if i + 1 < len(pattern):
+                i += 1
+                out.append(re.escape(pattern[i]))
+            elif trailing_tilde_literal:
+                out.append(re.escape(ch))
+        elif ch == '*':
+            if not out or out[-1] != '.*':
+                out.append('.*')
+        elif ch == '?':
+            out.append('.')
+        else:
+            out.append(re.escape(ch))
+        i += 1
+    if anchored:
+        out.append('\\Z')
+    return re.compile(''.join(out), re.IGNORECASE | re.DOTALL)
+
+def _value_matches_criteria(cell_value: CellValue, criteria: CellValue) -> bool:
+    if isinstance(criteria, CoreXlError):
+        return cell_value is criteria
+    if not isinstance(criteria, str):
+        target = criteria
+        if isinstance(cell_value, CoreXlError):
+            return False
+        if target is None:
+            return cell_value is None
+        if isinstance(target, bool):
+            b = to_bool(cell_value)
+            return not isinstance(b, CoreXlError) and b == target
+        if isinstance(target, (int, float)) and (not isinstance(target, bool)):
+            vn = to_number(cell_value)
+            return not isinstance(vn, CoreXlError) and vn == float(target)
+        return excel_casefold(to_string(cell_value)) == excel_casefold(to_string(target))
+    op, rhs = _parse_countif_criteria(criteria)
+    if isinstance(cell_value, CoreXlError):
+        rhs_err = CoreXlError.from_text(rhs)
+        if op in (None, '='):
+            return rhs_err is cell_value
+        if op == '<>':
+            return rhs_err is not cell_value
+        return False
+    if op is None:
+        if any((ch in rhs for ch in ('*', '?', '~'))):
+            if not isinstance(cell_value, str):
+                return False
+            rx = wildcard_regex(rhs, anchored=True)
+            return rx.match(cell_value) is not None
+        return excel_casefold(to_string(cell_value)) == excel_casefold(rhs)
+    try:
+        rhs_num = float(rhs) if rhs != '' else 0.0
+    except ValueError:
+        rhs_num = None
+    if rhs_num is not None:
+        vn = to_number(cell_value)
+        if isinstance(vn, CoreXlError):
+            return op == '<>'
+        return _criteria_compare(op, vn, rhs_num)
+    return _criteria_compare(op, excel_casefold(to_string(cell_value)), excel_casefold(rhs))
+
+def _positions_matching_all(size: int, pairs: list[tuple[Grid, CellValue]]) -> Iterator[int]:
+    """Yield flat positions where every `(grid, criteria)` pair matches.
+
+    Stops checking a position at the first pair that fails, so later criteria
+    ranges are not read for rejected positions.
+    """
+    for index0 in range(size):
+        if all((_value_matches_criteria(cast(CellValue, grid.at_flat(index0)), criterion) for grid, criterion in pairs)):
+            yield index0
+
+def averageif_cells(range_values: CellValue, criteria: CellValue, average_range: CellValue | None=None) -> float | CoreXlError:
+    """Return the average of `average_range` cells whose `range_values` cell matches `criteria`.
+
+    Follows Excel AVERAGEIF: `average_range` defaults to `range_values`; only
+    numbers are included in the average (text, booleans, and blanks in matched
+    cells are skipped, not coerced); errors in rows that do not match are
+    ignored, while an error in a matched average cell propagates. Returns
+    `#DIV/0!` when no matched cell is numeric. An `XlError` criteria propagates.
+
+    Args:
+        range_values: Cells tested against `criteria`.
+        criteria: Value or criteria string, as for `COUNTIF`.
+        average_range: Cells to average. Must have the same shape as `range_values`.
+
+    Returns:
+        The arithmetic mean of matched numeric cells, `#DIV/0!` if none, or
+        the first error found in a matched average cell.
+
+    Raises:
+        NotImplementedError: If `average_range` has a different shape from
+            `range_values`. Excel resizes it from its top-left cell, which
+            changes the formula's precedents; that is not supported.
+    """
+    if isinstance(criteria, CoreXlError):
+        return criteria
+    crit_grid = _as_grid(range_values)
+    avg_grid = crit_grid if average_range is None else _as_grid(average_range)
+    crit_shape = (crit_grid.nrows, crit_grid.ncols)
+    avg_shape = (avg_grid.nrows, avg_grid.ncols)
+    if crit_shape != avg_shape:
+        raise NotImplementedError(f"AVERAGEIF average_range shape {avg_shape} differs from range shape {crit_shape}; Excel's average_range resizing is not supported")
+    total = 0.0
+    count = 0
+    for index0 in range(crit_grid.size):
+        crit_val = cast(CellValue, crit_grid.at_flat(index0))
+        if not _value_matches_criteria(crit_val, criteria):
+            continue
+        value = crit_val if average_range is None else cast(CellValue, avg_grid.at_flat(index0))
+        if isinstance(value, CoreXlError):
+            return value
+        if isinstance(value, numbers.Real) and (not isinstance(value, bool)):
+            total += float(value)
+            count += 1
+    if count == 0:
+        return CoreXlError.DIV
+    return total / count
+
+def countif_cells(range_values: CellValue, criteria: CellValue) -> int | CoreXlError:
+    """Count cells matching criteria.
+
+    Error cells in the range are skipped (Excel COUNTIF semantics), not
+    propagated. Criteria that are themselves an `XlError` propagate.
+    """
+    if isinstance(criteria, CoreXlError):
+        return criteria
+    return sum((1 for v in _iter_arg_cells(range_values) if _value_matches_criteria(v, criteria)))
+
+def search_text(find_text: CellValue, within_text: CellValue, start_num: CellValue=1) -> int | CoreXlError:
+    """Return the 1-based position of `find_text` in `within_text` (Excel `SEARCH`).
+
+    Matching is case-insensitive and supports Excel wildcards (`?`, `*`, `~`).
+    Numbers and booleans are searched as their text. An empty `find_text`
+    matches at `start_num`.
+
+    Args:
+        find_text: Text or wildcard pattern to find.
+        within_text: Text to search.
+        start_num: 1-based position to start from; truncated to an integer.
+
+    Returns:
+        The position of the first match at or after `start_num`; the first
+        error argument; or `#VALUE!` when `start_num` is below 1 or past the
+        end of `within_text`, or there is no match.
+    """
+    find_scalar = as_scalar(find_text)
+    if isinstance(find_scalar, CoreXlError):
+        return find_scalar
+    within_scalar = as_scalar(within_text)
+    if isinstance(within_scalar, CoreXlError):
+        return within_scalar
+    start_value = to_number(start_num)
+    if isinstance(start_value, CoreXlError):
+        return start_value
+    within = to_string(cast(CellValue, within_scalar))
+    if not math.isfinite(start_value):
+        return CoreXlError.VALUE
+    start = int(start_value)
+    if start < 1 or start > len(within):
+        return CoreXlError.VALUE
+    find = to_string(cast(CellValue, find_scalar))
+    if not find:
+        return start
+    found = wildcard_regex(find, anchored=False, trailing_tilde_literal=False).search(within, start - 1)
+    return CoreXlError.VALUE if found is None else found.start() + 1
+
+def sumif_cells(range_values: CellValue, criteria: CellValue, sum_range: CellValue | None=None) -> float | CoreXlError:
+    """Return the sum of `sum_range` cells whose `range_values` cell matches `criteria`.
+
+    Follows Excel SUMIF: `sum_range` defaults to `range_values`; only numbers are
+    added (text, booleans and blanks in matched cells are skipped, not
+    coerced); errors in rows that do not match are ignored, while an error in a
+    matched sum cell propagates. An `XlError` criteria propagates.
+
+    Args:
+        range_values: Cells tested against `criteria`.
+        criteria: Value or criteria string, as for `COUNTIF`.
+        sum_range: Cells to add. Must have the same shape as `range_values`.
+
+    Returns:
+        The sum, or the first error found in a matched sum cell.
+
+    Raises:
+        NotImplementedError: If `sum_range` has a different shape from
+            `range_values`. Excel resizes it from its top-left cell, which
+            changes the formula's precedents; that is not supported.
+    """
+    if isinstance(criteria, CoreXlError):
+        return criteria
+    crit_grid = _as_grid(range_values)
+    sum_grid = crit_grid if sum_range is None else _as_grid(sum_range)
+    crit_shape = (crit_grid.nrows, crit_grid.ncols)
+    sum_shape = (sum_grid.nrows, sum_grid.ncols)
+    if crit_shape != sum_shape:
+        raise NotImplementedError(f"SUMIF sum_range shape {sum_shape} differs from range shape {crit_shape}; Excel's sum_range resizing is not supported")
+    total = 0.0
+    for index0 in range(crit_grid.size):
+        crit_val = cast(CellValue, crit_grid.at_flat(index0))
+        if not _value_matches_criteria(crit_val, criteria):
+            continue
+        value = crit_val if sum_range is None else cast(CellValue, sum_grid.at_flat(index0))
+        added = _add_matched_sum_cell(total, value)
+        if isinstance(added, CoreXlError):
+            return added
+        total = added
+    return total
+
+def sumifs_cells(sum_range: CellValue, *criteria_pairs: CellValue) -> float | CoreXlError:
+    """Return the sum of `sum_range` cells whose position matches every criteria pair.
+
+    Follows Excel SUMIFS: a cell is added only when each `criteria_range` cell
+    at the same position matches its criteria. Only numbers are added (text,
+    booleans and blanks are skipped); errors in unmatched positions are
+    ignored, while an error in a matched sum cell propagates. An error-valued
+    criterion matches cells holding that same error rather than propagating.
+    Unlike SUMIF, ranges whose shape differs from `sum_range` give `#VALUE!`:
+    Excel does not resize them.
+
+    Cells are read lazily: criteria ranges stop at the first pair that fails
+    for a position, and the sum cell is read only for matching positions.
+
+    Args:
+        sum_range: Cells to add.
+        *criteria_pairs: Alternating `criteria_range, criteria` arguments, at
+            least one pair.
+
+    Returns:
+        The sum, the first error found in a matched sum cell, or `#VALUE!` for
+        bad arity or mismatched shapes.
+    """
+    if not criteria_pairs or len(criteria_pairs) % 2:
+        return CoreXlError.VALUE
+    criteria = criteria_pairs[1::2]
+    sum_grid = _as_grid(sum_range)
+    shape = (sum_grid.nrows, sum_grid.ncols)
+    crit_grids = [_as_grid(rng) for rng in criteria_pairs[0::2]]
+    if any(((grid.nrows, grid.ncols) != shape for grid in crit_grids)):
+        return CoreXlError.VALUE
+    pairs = list(zip(crit_grids, criteria, strict=True))
+    total = 0.0
+    for index0 in _positions_matching_all(sum_grid.size, pairs):
+        added = _add_matched_sum_cell(total, cast(CellValue, sum_grid.at_flat(index0)))
+        if isinstance(added, CoreXlError):
+            return added
+        total = added
+    return total
+
 def _core_add(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_arithmetic('+', left, right)
+
+def _shared_averageif(range_values: CellValue, criteria: CellValue, average_range: CellValue | None=None) -> float:
+    """Return the average of cells matching criteria, raising on Excel errors."""
+    return raise_if_sentinel_float(averageif_cells(range_values, criteria, average_range))
 
 def _core_concat(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_concat(left, right)
@@ -2186,10 +2437,10 @@ def _shared_iferror(value_fn: Callable[[], CellValue], fallback_fn: Callable[[],
     """Excel IFERROR over lazily-evaluated value and fallback thunks."""
     try:
         value = _resolve_scalar(value_fn)
-    except XlErrorException:
-        return fallback_fn()
+    except XlErrorException as exc:
+        value = exc.code
     if isinstance(value, CoreXlError):
-        return fallback_fn()
+        return _raise_if_error(_resolve_scalar(fallback_fn))
     return value
 
 def _shared_ifna(value_fn: Callable[[], CellValue], fallback_fn: Callable[[], CellValue]) -> CellValue:
@@ -2197,12 +2448,12 @@ def _shared_ifna(value_fn: Callable[[], CellValue], fallback_fn: Callable[[], Ce
     try:
         value = _resolve_scalar(value_fn)
     except XlErrorException as exc:
-        if exc.code == CoreXlError.NA:
-            return fallback_fn()
-        raise
-    if value == CoreXlError.NA:
-        return fallback_fn()
-    return value
+        if exc.code != CoreXlError.NA:
+            raise
+        value = exc.code
+    if _is_na_error(value):
+        value = _resolve_scalar(fallback_fn)
+    return _raise_if_error(value)
 
 def _shared_isblank(value_fn: Callable[[], CellValue]) -> bool:
     """Excel ISBLANK: IS functions do not propagate errors."""
@@ -2230,7 +2481,7 @@ def _shared_isna(value_fn: Callable[[], CellValue]) -> bool:
         value = _resolve_scalar(value_fn)
     except XlErrorException as exc:
         return exc.code == CoreXlError.NA
-    return value == CoreXlError.NA
+    return _is_na_error(value)
 
 def _shared_isnumber(value_fn: Callable[[], CellValue]) -> bool:
     """Excel ISNUMBER: False for errors; True only for non-bool numbers."""
@@ -2318,6 +2569,10 @@ def _shared_rounddown(number: CellValue, num_digits: CellValue) -> float:
     """Round a number down, raising on Excel coercion errors."""
     return raise_if_sentinel_float(rounddown_number(number, num_digits))
 
+def _shared_search(find_text: CellValue, within_text: CellValue, start_num: CellValue=1) -> int:
+    """Return the position of `find_text` in `within_text`, raising on Excel errors."""
+    return raise_if_sentinel_int(search_text(find_text, within_text, start_num))
+
 def _shared_stdev(*args: CellValue) -> float:
     """Return sample standard deviation, raising on Excel errors."""
     return raise_if_sentinel_float(stdev_cells(*args))
@@ -2332,6 +2587,14 @@ def _shared_substitute(text: CellValue, old_text: CellValue, new_text: CellValue
     if len(rest) == 1:
         return raise_if_sentinel_str(substitute_text(text, old_text, new_text, rest[0]))
     return raise_if_sentinel_str(substitute_text(text, old_text, new_text, 0))
+
+def _shared_sumif(range_values: CellValue, criteria: CellValue, sum_range: CellValue | None=None) -> float:
+    """Return the sum of cells matching criteria, raising on Excel errors."""
+    return raise_if_sentinel_float(sumif_cells(range_values, criteria, sum_range))
+
+def _shared_sumifs(sum_range: CellValue, *criteria_pairs: CellValue) -> float:
+    """Return the sum of cells matching every criteria pair, raising on Excel errors."""
+    return raise_if_sentinel_float(sumifs_cells(sum_range, *criteria_pairs))
 
 def _shared_text(value: CellValue, format_text: CellValue) -> str:
     """Format a value as text, raising on Excel errors."""
@@ -2383,6 +2646,8 @@ def _column_letter(index: int) -> str:
     return letters
 
 SharedXlError = XlErrorException
+
+_SelectedT = TypeVar("_SelectedT")
 
 XL_ERROR_CODES = frozenset(
     {
@@ -2476,10 +2741,11 @@ def as_measure(value: object, dtype: str = "float") -> int | float | str | bool 
     raise TypeError(f"cannot coerce {type(value).__name__} to float measure")
 
 
-def _raise_stored_error(value: object) -> None:
-    """Re-raise a cached Excel error-code measure."""
-    if isinstance(value, str) and is_error(value):
-        raise XlError(value)
+def _raise_stored_error(value: _SelectedT) -> _SelectedT:
+    """Raise a stored code or core error sentinel without scanning a grid."""
+    if is_error(value):
+        raise XlError(str(value))
+    return value
 
 
 def _raise_stored_errors_in(value: object) -> None:
@@ -2712,9 +2978,27 @@ def xl_max(*args: object) -> object:
     return _adapt_core(max_cells(*(_as_core_cells(arg) for arg in args)))
 
 
+def _core_error_condition(value: object) -> object:
+    """Convert stored error-code measures in an `IF` condition to core sentinels."""
+    if isinstance(value, Range):
+        nrows, ncols = value.shape
+
+        def resolve(row: int, column: int) -> FormulaValue:
+            cell = value.value_at(row, column)
+            if is_error(cell):
+                return CoreXlError(str(cell))
+            return cell
+
+        return Range("", 1, 1, nrows, ncols, lambda _address: None, _coord_resolver=resolve)
+    return _as_core_cells(value)
+
+
 def xl_if(cond: object, then_value: object, else_value: object = False) -> object:
     """Excel `IF` via `core.logic_funcs.logical_if` (scalar or element-wise)."""
-    return _adapt_core(logical_if(cond, then_value, else_value))
+    if isinstance(cond, str) or not isinstance(cond, (Range, Sequence)):
+        _raise_stored_error(cond)
+        return _raise_stored_error(logical_if(cond, then_value, else_value))
+    return _raise_stored_error(logical_if(_core_error_condition(cond), then_value, else_value))
 
 
 def xl_and(*args: object) -> object:
@@ -2739,25 +3023,25 @@ def xl_sumproduct(*args: object) -> object:
     return _adapt_core(sumproduct_cells(*(_as_core_cells(arg) for arg in args)))
 
 
-def xl_choose(index: object, *choices: float) -> float:
+def xl_choose(index: object, *choices: _SelectedT) -> _SelectedT:
     """Excel `CHOOSE`: 1-based selection over already-evaluated arguments."""
     position = int(_as_number(index))
     if position < 1 or position > len(choices):
         raise XlError("#VALUE!")
-    return choices[position - 1]
+    return _raise_stored_error(choices[position - 1])
 
 
 def xl_choose_lazy(index: object, *choices: Callable[[], object]) -> object:
     """Select one CHOOSE branch before evaluating its workbook expression."""
     selected = int(xl_choose(index, *range(len(choices))))
-    return choices[selected]()
+    return _raise_stored_error(choices[selected]())
 
 
 def xl_choose_range(index: object, cells: Range) -> object:
     """Select the `index`-th cell of a one-row or one-column view, as `CHOOSE` lists it."""
     rows, cols = cells.shape
     selected = int(xl_choose(index, *range(rows * cols)))
-    return cells.cell(selected // cols + 1, selected % cols + 1)
+    return _raise_stored_error(cells.value_at(selected // cols + 1, selected % cols + 1))
 
 
 def xl_lookup_cell(measure: object, workbook: object) -> object:
@@ -2802,9 +3086,13 @@ def xl_typed_range(values: Range, natives: object) -> Range:
     grid = _as_native_grid(natives, height, width)
 
     def resolve(row: int, column: int) -> FormulaValue:
+        try:
+            cell = values.cell(row, column)
+        except SharedXlError as exc:
+            raise XlError(str(exc.code)) from exc
         return cast(
             FormulaValue,
-            xl_lookup_cell(values.cell(row, column), grid[row - 1][column - 1]),
+            xl_lookup_cell(_raise_stored_error(cell), grid[row - 1][column - 1]),
         )
 
     return Range("", 1, 1, height, width, lambda address: None, _coord_resolver=resolve)
@@ -2812,7 +3100,11 @@ def xl_typed_range(values: Range, natives: object) -> Range:
 
 def xl_index(array: object, row_num: object = None, col_num: object = None) -> object:
     """Excel `INDEX` via `core.lookup_funcs.index_cells`."""
-    return _adapt_core(index_cells(array, row_num, col_num))
+    if row_num is not None:
+        _raise_stored_error(row_num)
+    if col_num is not None:
+        _raise_stored_error(col_num)
+    return _raise_stored_error(index_cells(array, row_num, col_num))
 
 
 def xl_match(lookup: object, lookup_array: object, match_type: int = 0) -> int:
@@ -2835,7 +3127,7 @@ def xl_vlookup(
     _raise_stored_error(lookup)
     _raise_stored_error(col_index_num)
     _raise_stored_error(range_lookup)
-    return _adapt_core(vlookup_cells(lookup, table_array, col_index_num, range_lookup))
+    return _raise_stored_error(vlookup_cells(lookup, table_array, col_index_num, range_lookup))
 
 
 def _call_shared(function: Callable[..., object], *args: object) -> object:
@@ -2855,6 +3147,17 @@ def _shared_operand(value: object) -> object:
     """Preserve error cells for each shared function to consume or propagate."""
     if isinstance(value, str):
         return CoreXlError(value) if is_error(value) else value
+    if isinstance(value, Range):
+        nrows, ncols = value.shape
+
+        def resolve(row: int, col: int) -> FormulaValue:
+            try:
+                cell = value.value_at(row, col)
+            except XlError as exc:
+                return CoreXlError(exc.code)
+            return cast(FormulaValue, _shared_operand(cell))
+
+        return Range("", 1, 1, nrows, ncols, lambda _address: None, _coord_resolver=resolve)
     if isinstance(value, Sequence):
         return tuple(_shared_operand(item) for item in value)
     return value
@@ -2934,9 +3237,39 @@ def xl_count(*args: object) -> object:
     return _shared_value(_shared_count, *args)
 
 
+def xl_averageif(*args: object) -> object:
+    """Compute AVERAGEIF with the shared criteria implementation."""
+    return _shared_value(_shared_averageif, *args)
+
+
 def xl_countif(*args: object) -> object:
     """Compute COUNTIF with the shared criteria implementation."""
     return _shared_value(_shared_countif, *args)
+
+
+def xl_sumif(*args: object) -> object:
+    """Compute SUMIF with the shared criteria implementation."""
+    return _shared_value(_shared_sumif, *args)
+
+
+def _eval_criteria_operand(value: object) -> object:
+    """Evaluate a criteria thunk or plain value, preserving raised errors as sentinels."""
+    if callable(value):
+        try:
+            result = cast("Callable[[], object]", value)()
+        except XlError as exc:
+            return CoreXlError(exc.code)
+        return _shared_operand(result)
+    return _shared_operand(value)
+
+
+def xl_sumifs(*args: object) -> object:
+    """Compute SUMIFS with the shared criteria implementation."""
+    resolved = tuple(
+        _eval_criteria_operand(arg) if index > 0 and index % 2 == 0 else _shared_operand(arg)
+        for index, arg in enumerate(args)
+    )
+    return _call_shared(_shared_sumifs, *resolved)
 
 
 def xl_round(*args: object) -> object:
@@ -2999,6 +3332,11 @@ def xl_len(*args: object) -> object:
     return _shared_value(_shared_len, *args)
 
 
+def xl_search(*args: object) -> object:
+    """Find text with the shared Excel SEARCH implementation."""
+    return _shared_value(_shared_search, *args)
+
+
 def xl_substitute(*args: object) -> object:
     """Replace substrings with the shared Excel implementation."""
     return _shared_value(_shared_substitute, *args)
@@ -3019,7 +3357,7 @@ def xl_xlookup(*args: object) -> object:
     return _shared_value(_shared_xlookup, *args)
 
 
-def xl_at(values: Sequence[T], index: object) -> T:
+def xl_at(values: Sequence[_SelectedT], index: object) -> _SelectedT:
     """Return `values[index]` (0-based), raising `#VALUE!` when out of range.
 
     `index` is coerced with core `to_number` and truncated toward zero.
@@ -3027,7 +3365,7 @@ def xl_at(values: Sequence[T], index: object) -> T:
     position = int(_as_number(index))
     if position < 0 or position >= len(values):
         raise XlError("#VALUE!")
-    return values[position]
+    return _raise_stored_error(values[position])
 
 
 def xl_raise(code: str) -> NoReturn:

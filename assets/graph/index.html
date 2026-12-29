@@ -151,7 +151,7 @@
     window.__VIZ_DATA_URL__ = "index.viz.json.gz";
   </script>
   <script>
-    window.VIZ_LAYOUT_CONFIG = {"tier_small_max":2000,"tier_medium_max":20000,"camera_max_width":2800,"medium_max_drawn_edges":500000,"large_max_drawn_edges":200000,"link_distance":40.0,"link_strength":0.06,"charge":1920.0,"cluster_attract":0.02,"center_strength":0.01,"inter_cluster_link_scale":0.1,"rank_pull":0.05,"rank_pull_within":0.02,"align_clusters":true,"ticks":80,"max_step":40.0,"disc_spacing":20.0};
+    window.VIZ_LAYOUT_CONFIG = {"tier_small_max":2000,"tier_medium_max":20000,"camera_max_width":2800,"medium_max_drawn_edges":500000,"large_max_drawn_edges":200000,"link_distance":40.0,"link_strength":0.06,"charge":1920.0,"cluster_attract":0.02,"center_strength":0.01,"inter_cluster_link_scale":0.1,"rank_pull":0.05,"rank_pull_within":0.02,"align_clusters":true,"align_clusters_max":8,"ticks":80,"max_step":40.0,"disc_spacing":20.0};
 // Shared in-browser relayout for the cell and statement viewers.
 // Mirrors excel_grapher/grapher/viz_layout.py (levels 1 and 2, exact
 // repulsion). Settings come from viz_layout_js_config(), injected by the
@@ -308,8 +308,8 @@
 
   // Multilevel clustered force. `o`: n, edges ([u, v] pairs), clusters (one
   // label per node), depths (input depth per node), rankPull
-  // ("none" | "between" | "everywhere"), alignClusters (defaults to
-  // cfg.align_clusters with a pull; puts every cluster centroid on x = 0).
+  // ("none" | "between" | "everywhere"), alignClusters (stack on x = 0
+  // with a pull; automatic stacking is limited to cfg.align_clusters_max).
   // Returns {x, y} centered on 0.
   function clusteredLayout(o, cfg) {
     var n = o.n;
@@ -318,8 +318,6 @@
     if (!n) return { x: x, y: y };
     var pull = o.rankPull || "none";
     var depths = pull === "none" ? null : o.depths;
-    var align =
-      pull !== "none" && (o.alignClusters == null ? !!cfg.align_clusters : !!o.alignClusters);
     var ids = {};
     var cid = new Int32Array(n);
     var k = 0;
@@ -327,6 +325,17 @@
       var key = String(o.clusters[i]);
       if (!(key in ids)) ids[key] = k++;
       cid[i] = ids[key];
+    }
+    var align = false;
+    if (pull !== "none") {
+      if (o.alignClusters == null) {
+        if (typeof cfg.align_clusters_max !== "number") {
+          throw new Error("cfg.align_clusters_max is required");
+        }
+        align = !!cfg.align_clusters && k <= cfg.align_clusters_max;
+      } else {
+        align = !!o.alignClusters;
+      }
     }
     var sizes = new Float64Array(k);
     for (i = 0; i < n; i++) sizes[cid[i]] += 1;
