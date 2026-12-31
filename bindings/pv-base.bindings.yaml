@@ -2143,39 +2143,6 @@ series:
   notes: "Lifted from 9 constant series on pv_base.ida_scale: scale_name. Instruments (9):\
     \ IDA - 50Y loans, IDA - SML, IDA - blend, IDA - regular, IDA - small economy, IDA NEW\
     \ 40-year credits, IDA NEW 60-year credits, IDA NEW Blend (also enter) -->, IDA NEW Regular."
-- id: pv_base_ida_scale_short_name
-  sheet: PV_Base
-  data_range: "'PV_Base'!C35:C39"
-  layout: series
-  constant: {}
-  structure:
-    measure:
-      concept: OBS_VALUE
-      dtype: string
-      bind:
-        kind: data_cell
-        read: string
-    dimensions:
-    - id: INSTRUMENT
-      concept: INSTRUMENT
-      role: key
-      scope: cell
-      bind:
-        kind: value_map
-        values:
-          "IDA - small economy": 35
-          "IDA - regular": 36
-          "IDA - blend": 37
-          "IDA - SML": 38
-          "IDA - 50Y loans": 39
-        read: string
-  key:
-  - INSTRUMENT
-  series_context:
-    TABLE: pv_base.ida_scale
-    INDICATOR: short_name
-  notes: "Lifted from 5 constant series on pv_base.ida_scale: short_name. Instruments (5):\
-    \ IDA - 50Y loans, IDA - SML, IDA - blend, IDA - regular, IDA - small economy."
 - id: pv_base_ida_terms_repayment_schedule
   sheet: PV_Base
   data_range: "'PV_Base'!D35:BL44"

@@ -43,10 +43,10 @@ series:
   structure:
     measure:
       concept: OBS_VALUE
-      dtype: float
+      dtype: string
       bind:
         kind: data_cell
-        read: float
+        read: string
     dimensions:
     - id: TIME_PERIOD
       concept: TIME_PERIOD

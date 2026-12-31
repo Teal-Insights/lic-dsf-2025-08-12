@@ -1,15 +1,16 @@
 """Excel value semantics shared by the generated model functions."""
 from __future__ import annotations
+import math
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
-from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, localcontext
 from enum import StrEnum
+from fractions import Fraction
 from functools import lru_cache
 from importlib import import_module
 from types import ModuleType
 from typing import Any, Protocol, TypeAlias, TypeGuard, TypeVar, cast, runtime_checkable, Literal, NoReturn, overload
-import math
 import numbers
 import re
 
@@ -17,7 +18,8 @@ class AmbiguousWorkbookNeedle(ValueError):
     """More than one public key stores this workbook needle."""
 MIN_OPERATOR_FASTPATH_CELLS = 64
 NormalizedAddress: TypeAlias = str
-T = TypeVar('T', str, float)
+SIG15_REL_GUARD: float = 2e-14
+T = TypeVar('T')
 V = TypeVar('V')
 
 class CoreXlError(StrEnum):
@@ -54,6 +56,20 @@ class XlErrorException(Exception):
         super().__init__(code.value)
 _BLANK_KEY_FOR_RANK: tuple[float, str, bool] = (0.0, '', False)
 _EXCEL_EPOCH = datetime(1899, 12, 30)
+_EXCEL_EPOCH_DATE = date(1899, 12, 30)
+_EXCEL_LOTUS_CUTOFF = datetime(1900, 3, 1)
+_EXCEL_MAX_SERIAL = 2958465
+_EXCEL_MIN_DATE = datetime(1900, 1, 1)
+_EXCEL_PRE_LOTUS_EPOCH_DATE = date(1899, 12, 31)
+_NF_COLOR_NAMES: frozenset[str] = frozenset({'black', 'blue', 'cyan', 'green', 'magenta', 'red', 'white', 'yellow'})
+_NF_EPOCH_POST_BUG = date(1899, 12, 30)
+_NF_EPOCH_PRE_BUG = date(1899, 12, 31)
+_NF_MAX_DATE_SERIAL = 2958466.0
+_NF_MONTH_ABBRS: tuple[str, ...] = ('', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+_NF_MONTH_NAMES: tuple[str, ...] = ('', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
+_NF_UNQUOTED_LITERALS: frozenset[str] = frozenset("$+-():!^&'~{}=<> ")
+_NF_WEEKDAY_ABBRS: tuple[str, ...] = ('Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri')
+_NF_WEEKDAY_NAMES: tuple[str, ...] = ('Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
 _NUMERIC_MEASURE_DTYPES = frozenset({'float', 'int', 'number'})
 
 @runtime_checkable
@@ -65,7 +81,69 @@ class _NamedTensor(Protocol):
 
     def with_values(self, values: Sequence[Any], /) -> Any:
         ...
+
+@dataclass(frozen=True)
+class _NfCondition:
+    """Section condition such as `[>=1000]` or `[<0]`."""
+    op: str
+    threshold: float
+
+@dataclass(frozen=True)
+class _NfDateSpec:
+    """Compiled date/time section layout."""
+    tokens: tuple[_NfToken, ...]
+    has_ampm: bool
+    fsec_digits: int
+
+@dataclass(frozen=True)
+class _NfFractionSpec:
+    """Compiled fraction layout such as `# ?/?` or `0 ?/4`."""
+    int_tokens: tuple[_NfToken, ...]
+    sep_tokens: tuple[_NfToken, ...]
+    num_tokens: tuple[_NfToken, ...]
+    denom_tokens: tuple[_NfToken, ...]
+    trailing_tokens: tuple[_NfToken, ...]
+    has_int_part: bool
+    fixed_denom: int | None
+    max_denom: int
+    use_grouping: bool
+    percent_count: int
+    scale_commas: int
+
+@dataclass(frozen=True)
+class _NfNumericSpec:
+    """Compiled fixed/mantissa/exponent numeric layout."""
+    int_tokens: tuple[_NfToken, ...]
+    frac_tokens: tuple[_NfToken, ...]
+    has_dot: bool
+    use_grouping: bool
+    scale_commas: int
+    percent_count: int
+    int_placeholder_count: int
+    frac_placeholder_count: int
+    has_int_hash_or_q: bool
+
+@dataclass(frozen=True)
+class _NfSection:
+    """One compiled section of an Excel custom format string."""
+    kind: str
+    condition: _NfCondition | None
+    tokens: tuple[_NfToken, ...] = ()
+    numeric: _NfNumericSpec | None = None
+    exp_numeric: _NfNumericSpec | None = None
+    exp_always_plus: bool = False
+    fraction: _NfFractionSpec | None = None
+    date_spec: _NfDateSpec | None = None
+
+@dataclass(frozen=True)
+class _NfToken:
+    """Single lexed token inside a format section."""
+    kind: str
+    text: str
+_NF_SYSDATE_TOKENS: tuple[_NfToken, ...] = (_NfToken('date', 'dddd'), _NfToken('lit', ','), _NfToken('lit', ' '), _NfToken('date', 'mmmm'), _NfToken('lit', ' '), _NfToken('date', 'd'), _NfToken('lit', ','), _NfToken('lit', ' '), _NfToken('date', 'yyyy'))
+_NF_SYSTIME_TOKENS: tuple[_NfToken, ...] = (_NfToken('date', 'h'), _NfToken('lit', ':'), _NfToken('date', 'mm'), _NfToken('lit', ':'), _NfToken('date', 'ss'), _NfToken('lit', ' '), _NfToken('date', 'ampm:AM/PM'))
 _PLAIN_SCALAR_TYPES = frozenset({bool, int, float, str, type(None)})
+_SNAP_TO_ZERO_EXPONENT_GAP = 50
 _SUBSTITUTE_ALL = object()
 
 def _add_matched_sum_cell(total: float, value: CellValue) -> float | CoreXlError:
@@ -90,22 +168,6 @@ def _apply_cmp(op: str, cmp: int) -> bool:
     if op == '>=':
         return cmp >= 0
     raise ValueError(f'Unknown comparison operator: {op}')
-
-def _criteria_compare(op: str, left: T, right: T) -> bool:
-    """Compare two values of the same type."""
-    if op == '=':
-        return left == right
-    if op == '<>':
-        return left != right
-    if op == '>':
-        return left > right
-    if op == '<':
-        return left < right
-    if op == '>=':
-        return left >= right
-    if op == '<=':
-        return left <= right
-    return False
 
 def _enum_contains(value: object, allowed: object) -> bool:
     """Return whether `value` is an enum member without bool/int confusion.
@@ -136,12 +198,6 @@ def _coerce_one(value: object, dtype: str, enum: object | None=None) -> object:
 def _escape_sheet_for_formula(sheet: str) -> str:
     """Escape apostrophes for use inside quoted sheet names."""
     return sheet.replace("'", "''")
-
-def _format_general_number(value: float | int) -> str:
-    f = float(value)
-    if f.is_integer():
-        return str(int(f))
-    return str(f)
 
 def _format_measure_domain(domain: Mapping[str, Any]) -> str:
     """Render a measure domain for error messages."""
@@ -206,6 +262,12 @@ def _is_union_measure_domain(domain: Mapping[str, Any]) -> bool:
     """Return whether `domain` offers more than one alternative arm."""
     return sum((key in domain for key in ('enum', 'between', 'real_between'))) > 1
 
+def _key_before(left: tuple[int, float | str | bool], right: tuple[int, float | str | bool]) -> bool:
+    """Whether `left` sorts before `right` in Excel's number < text < logical order."""
+    if left[0] != right[0]:
+        return left[0] < right[0]
+    return cast(float, left[1]) < cast(float, right[1])
+
 def _ndarray_grid_shape(value: object) -> tuple[int, int] | None:
     """Read a 1-D/2-D ndarray-like shape as ``(nrows, ncols)`` without converting it.
 
@@ -225,6 +287,871 @@ def _ndarray_grid_shape(value: object) -> tuple[int, int] | None:
     if ndim == 1:
         return (shape[0], 1)
     return (shape[0], shape[1])
+
+def _nf_compile_date_section(tokens: list[_NfToken], condition: _NfCondition | None) -> _NfSection | None:
+    """Compile a section containing date/time tokens."""
+    if any((t.kind in ('general', 'exp', 'at') for t in tokens)):
+        return None
+    resolved: list[_NfToken] = []
+    i = 0
+    n = len(tokens)
+    while i < n:
+        tok = tokens[i]
+        if tok.kind == 'dot' and resolved and (resolved[-1].kind == 'date') and (resolved[-1].text in ('s', 'ss') or resolved[-1].text.startswith('es:')):
+            j = i + 1
+            while j < n and tokens[j].kind == 'digit' and (tokens[j].text == '0'):
+                j += 1
+            zeros = j - (i + 1)
+            if zeros > 3:
+                return None
+            if zeros > 0:
+                resolved.append(_NfToken('date', f'fsec:{zeros}'))
+                i = j
+                continue
+            resolved.append(_NfToken('lit', '.'))
+            i += 1
+        elif tok.kind in ('digit', 'lit_digit'):
+            return None
+        elif tok.kind in ('comma', 'slash', 'dot', 'percent'):
+            resolved.append(_NfToken('lit', tok.text))
+            i += 1
+        else:
+            resolved.append(tok)
+            i += 1
+    date_indices = [idx for idx, t in enumerate(resolved) if t.kind == 'date']
+    for pos, idx in enumerate(date_indices):
+        code = resolved[idx].text
+        if code not in ('m', 'mm'):
+            continue
+        prev_code = resolved[date_indices[pos - 1]].text if pos > 0 else ''
+        next_code = resolved[date_indices[pos + 1]].text if pos + 1 < len(date_indices) else ''
+        is_minute = prev_code in ('h', 'hh') or prev_code.startswith('eh:') or next_code in ('s', 'ss') or next_code.startswith('es:')
+        if is_minute:
+            resolved[idx] = _NfToken('date', 'min' if code == 'm' else 'mmin')
+        else:
+            resolved[idx] = _NfToken('date', 'mon' if code == 'm' else 'mmon')
+    has_ampm = any((t.kind == 'date' and t.text.startswith('ampm:') for t in resolved))
+    fsec_digits = max((int(t.text.split(':')[1]) for t in resolved if t.kind == 'date' and t.text.startswith('fsec:')), default=0)
+    return _NfSection(kind='date', condition=condition, date_spec=_NfDateSpec(tokens=tuple(resolved), has_ampm=has_ampm, fsec_digits=fsec_digits))
+
+def _nf_compile_numeric_spec(tokens: list[_NfToken], *, allow_dot: bool=True) -> _NfNumericSpec | None:
+    """Compile a numeric token list (fixed, mantissa, or exponent) into `_NfNumericSpec`."""
+    percent_count = 0
+    normalized: list[_NfToken] = []
+    dot_indices: list[int] = []
+    for tok in tokens:
+        if tok.kind == 'percent':
+            percent_count += 1
+            normalized.append(_NfToken('lit', '%'))
+        elif tok.kind == 'slash':
+            normalized.append(_NfToken('lit', '/'))
+        elif tok.kind == 'lit_digit':
+            normalized.append(_NfToken('lit', tok.text))
+        elif tok.kind == 'dot':
+            dot_indices.append(len(normalized))
+            normalized.append(tok)
+        else:
+            normalized.append(tok)
+    if len(dot_indices) > 1 or (dot_indices and (not allow_dot)):
+        return None
+    has_dot = bool(dot_indices)
+    if has_dot:
+        dot_idx = dot_indices[0]
+        int_raw = normalized[:dot_idx]
+        frac_raw = normalized[dot_idx + 1:]
+    else:
+        int_raw = normalized
+        frac_raw = []
+    use_grouping = False
+    scale_commas = 0
+    int_digit_indices = [i for i, t in enumerate(int_raw) if t.kind == 'digit']
+    int_tokens: list[_NfToken] = []
+    if int_digit_indices:
+        first_d = int_digit_indices[0]
+        last_d = int_digit_indices[-1]
+        trailing_end = last_d + 1
+        while trailing_end < len(int_raw) and int_raw[trailing_end].kind == 'comma':
+            trailing_end += 1
+        scale_commas += trailing_end - (last_d + 1)
+        for idx, tok in enumerate(int_raw):
+            if tok.kind == 'comma':
+                if first_d < idx < last_d:
+                    use_grouping = True
+                elif last_d < idx < trailing_end:
+                    continue
+                else:
+                    int_tokens.append(_NfToken('lit', ','))
+            else:
+                int_tokens.append(tok)
+    else:
+        for tok in int_raw:
+            int_tokens.append(_NfToken('lit', ',') if tok.kind == 'comma' else tok)
+    frac_digit_indices = [i for i, t in enumerate(frac_raw) if t.kind == 'digit']
+    frac_tokens: list[_NfToken] = []
+    if frac_digit_indices:
+        last_fd = frac_digit_indices[-1]
+        f_trailing_end = last_fd + 1
+        while f_trailing_end < len(frac_raw) and frac_raw[f_trailing_end].kind == 'comma':
+            f_trailing_end += 1
+        scale_commas += f_trailing_end - (last_fd + 1)
+        for idx, tok in enumerate(frac_raw):
+            if tok.kind == 'comma':
+                if last_fd < idx < f_trailing_end:
+                    continue
+                frac_tokens.append(_NfToken('lit', ','))
+            else:
+                frac_tokens.append(tok)
+    else:
+        for tok in frac_raw:
+            frac_tokens.append(_NfToken('lit', ',') if tok.kind == 'comma' else tok)
+    has_int_hash_or_q = any((t.kind == 'digit' and t.text in ('#', '?') for t in int_tokens))
+    return _NfNumericSpec(int_tokens=tuple(int_tokens), frac_tokens=tuple(frac_tokens), has_dot=has_dot, use_grouping=use_grouping, scale_commas=scale_commas, percent_count=percent_count, int_placeholder_count=len(int_digit_indices), frac_placeholder_count=len(frac_digit_indices), has_int_hash_or_q=has_int_hash_or_q)
+
+def _nf_condition_is_strictly_negative(cond: _NfCondition) -> bool:
+    """Return True when a condition can only match negative values."""
+    if cond.op == '<' and cond.threshold <= 0:
+        return True
+    if cond.op == '<=' and cond.threshold < 0:
+        return True
+    return cond.op == '=' and cond.threshold < 0
+
+def _nf_condition_matches(cond: _NfCondition, value: float) -> bool:
+    """Return True if *value* satisfies *cond*."""
+    op = cond.op
+    t = cond.threshold
+    if op == '<':
+        return value < t
+    if op == '<=':
+        return value <= t
+    if op == '>':
+        return value > t
+    if op == '>=':
+        return value >= t
+    if op == '=':
+        return value == t
+    if op == '<>':
+        return value != t
+    return False
+
+def _nf_format_section_for_text(sec: _NfSection, text: str) -> str:
+    """Render a non-numeric string *text* with a text section."""
+    if sec.kind == 'empty':
+        return ''
+    if sec.kind == 'text':
+        return ''.join((text if t.kind == 'at' else t.text for t in sec.tokens))
+    if sec.kind == 'general':
+        return ''.join((text if t.kind == 'general' else t.text for t in sec.tokens))
+    if sec.kind == 'literal':
+        return ''.join((t.text for t in sec.tokens))
+    return text
+
+def _nf_parse_bracket(inner: str) -> tuple[str, object] | None:
+    """Classify the contents of a `[...]` bracket token.
+
+    Returns `("elapsed", code)`, `("sysdate", "F800")`, `("systime", "F400")`,
+    `("lit", text)`, `("cond", _NfCondition)`, `("ignore", None)`, or `None`
+    for invalid bracket syntax.
+    """
+    if not inner:
+        return None
+    lower = inner.lower()
+    if lower[0] in ('h', 'm', 's') and all((c == lower[0] for c in lower)):
+        return ('elapsed', f'e{lower[0]}:{len(lower)}')
+    if inner[0] == '$':
+        sym, sep, locale = inner[1:].partition('-')
+        if not sym and sep:
+            code = locale.upper().lstrip('0')
+            if code == 'F800':
+                return ('sysdate', 'F800')
+            if code == 'F400':
+                return ('systime', 'F400')
+        return ('lit', sym) if sym else ('ignore', None)
+    for op in ('<=', '>=', '<>', '<', '>', '='):
+        if inner.startswith(op):
+            rhs = inner[len(op):].strip()
+            if not rhs:
+                return None
+            try:
+                val = float(rhs)
+            except ValueError:
+                return None
+            if not math.isfinite(val):
+                return None
+            return ('cond', _NfCondition(op, val))
+    if lower in _NF_COLOR_NAMES:
+        return ('ignore', None)
+    if lower.startswith('color'):
+        rest = lower[5:].strip()
+        if rest.isdigit() and 1 <= int(rest) <= 56:
+            return ('ignore', None)
+    return None
+
+def _nf_lex_section(sec: str) -> tuple[list[_NfToken], _NfCondition | None] | None:
+    """Lex a single format section into tokens and an optional condition."""
+    tokens: list[_NfToken] = []
+    condition: _NfCondition | None = None
+    i = 0
+    n = len(sec)
+    while i < n:
+        ch = sec[i]
+        if ch == '"':
+            end = sec.find('"', i + 1)
+            if end == -1:
+                return None
+            if end > i + 1:
+                tokens.append(_NfToken('lit', sec[i + 1:end]))
+            i = end + 1
+        elif ch == '\\':
+            if i + 1 >= n:
+                return None
+            tokens.append(_NfToken('lit', sec[i + 1]))
+            i += 2
+        elif ch == '_':
+            if i + 1 >= n:
+                return None
+            tokens.append(_NfToken('lit', ' '))
+            i += 2
+        elif ch == '*':
+            if i + 1 >= n:
+                return None
+            i += 2
+        elif ch == '[':
+            end = sec.find(']', i + 1)
+            if end == -1:
+                return None
+            parsed = _nf_parse_bracket(sec[i + 1:end])
+            if parsed is None:
+                return None
+            kind, payload = parsed
+            if kind == 'elapsed':
+                assert isinstance(payload, str)
+                tokens.append(_NfToken('date', payload))
+            elif kind in ('sysdate', 'systime'):
+                assert isinstance(payload, str)
+                tokens.append(_NfToken(kind, payload))
+            elif kind == 'lit':
+                assert isinstance(payload, str)
+                tokens.append(_NfToken('lit', payload))
+            elif kind == 'cond':
+                if condition is not None:
+                    return None
+                assert isinstance(payload, _NfCondition)
+                condition = payload
+            i = end + 1
+        elif sec[i:i + 7].lower() == 'general':
+            tokens.append(_NfToken('general', 'General'))
+            i += 7
+        elif sec[i:i + 5].lower() == 'am/pm':
+            tokens.append(_NfToken('date', f'ampm:{sec[i:i + 2]}/{sec[i + 3:i + 5]}'))
+            i += 5
+        elif sec[i:i + 3].lower() == 'a/p':
+            tokens.append(_NfToken('date', f'ampm:{sec[i]}/{sec[i + 2]}'))
+            i += 3
+        elif ch == 'E' and i + 1 < n and (sec[i + 1] in ('+', '-')):
+            tokens.append(_NfToken('exp', 'E' + sec[i + 1]))
+            i += 2
+        elif ch.lower() in ('y', 'm', 'd', 'h', 's'):
+            letter = ch.lower()
+            j = i + 1
+            while j < n and sec[j].lower() == letter:
+                j += 1
+            run = j - i
+            if letter == 'y':
+                code = 'yy' if run <= 2 else 'yyyy'
+            elif letter == 'm':
+                if run == 1:
+                    code = 'm'
+                elif run == 2:
+                    code = 'mm'
+                elif run == 3:
+                    code = 'mmm'
+                elif run == 5:
+                    code = 'mmmmm'
+                else:
+                    code = 'mmmm'
+            elif letter == 'd':
+                code = 'd' * min(run, 4)
+            elif letter == 'h':
+                code = 'h' if run == 1 else 'hh'
+            else:
+                code = 's' if run == 1 else 'ss'
+            tokens.append(_NfToken('date', code))
+            i = j
+        elif ch in ('0', '#', '?'):
+            tokens.append(_NfToken('digit', ch))
+            i += 1
+        elif '1' <= ch <= '9':
+            tokens.append(_NfToken('lit_digit', ch))
+            i += 1
+        elif ch == '.':
+            tokens.append(_NfToken('dot', '.'))
+            i += 1
+        elif ch == ',':
+            tokens.append(_NfToken('comma', ','))
+            i += 1
+        elif ch == '%':
+            tokens.append(_NfToken('percent', '%'))
+            i += 1
+        elif ch == '/':
+            tokens.append(_NfToken('slash', '/'))
+            i += 1
+        elif ch == '@':
+            tokens.append(_NfToken('at', '@'))
+            i += 1
+        elif ch in _NF_UNQUOTED_LITERALS or ord(ch) > 127:
+            tokens.append(_NfToken('lit', ch))
+            i += 1
+        else:
+            return None
+    return (tokens, condition)
+
+def _nf_quantize_decimal(value: Decimal, decimals: int) -> Decimal:
+    """Round *value* to *decimals* places using Excel's half-away-from-zero rule."""
+    needed_prec = max(28, abs(value.adjusted()) + decimals + 20) if value != 0 else max(28, decimals + 20)
+    with localcontext() as ctx:
+        ctx.prec = needed_prec
+        return value.quantize(Decimal(1).scaleb(-decimals), rounding='ROUND_HALF_UP')
+
+def _nf_render_frac_tokens(tokens: tuple[_NfToken, ...], frac_digits: str) -> str:
+    """Fill fractional placeholders left-to-right, trimming trailing `#`/`?` zeros."""
+    d_positions = [i for i, t in enumerate(tokens) if t.kind == 'digit']
+    f_count = len(d_positions)
+    last_req = -1
+    for k in range(f_count - 1, -1, -1):
+        if tokens[d_positions[k]].text == '0' or frac_digits[k] != '0':
+            last_req = k
+            break
+    out: list[str] = []
+    slot_idx = 0
+    for tok in tokens:
+        if tok.kind == 'digit':
+            if slot_idx <= last_req:
+                out.append(frac_digits[slot_idx])
+            elif tok.text == '?':
+                out.append(' ')
+            slot_idx += 1
+        else:
+            out.append(tok.text)
+    return ''.join(out)
+
+def _nf_render_int_tokens(tokens: tuple[_NfToken, ...], int_digits: str, *, use_grouping: bool) -> str:
+    """Fill integer placeholders right-to-left with optional thousands grouping."""
+    d_positions = [i for i, t in enumerate(tokens) if t.kind == 'digit']
+    sig_int = '' if int_digits == '0' else int_digits
+    p_count = len(d_positions)
+    if p_count == 0:
+        if sig_int and use_grouping:
+            sig_int = f'{int(sig_int):,}'
+        return ''.join((t.text for t in tokens)) + sig_int
+    first_zero = p_count
+    for k, pos in enumerate(d_positions):
+        if tokens[pos].text == '0':
+            first_zero = k
+            break
+    min_digits = max(len(sig_int), p_count - first_zero)
+    display_int = sig_int.zfill(min_digits) if min_digits > 0 else ''
+    length = len(display_int)
+    d_chunks: list[str] = []
+    for j, ch in enumerate(display_int):
+        if use_grouping and j > 0 and ((length - j) % 3 == 0):
+            d_chunks.append(',' + ch)
+        else:
+            d_chunks.append(ch)
+    overflow = ''
+    slots: list[str] = [''] * p_count
+    if length > p_count:
+        overflow = ''.join(d_chunks[:length - p_count])
+        for k in range(p_count):
+            slots[k] = d_chunks[length - p_count + k]
+    else:
+        pad = p_count - length
+        for k in range(pad):
+            slots[k] = ' ' if tokens[d_positions[k]].text == '?' else ''
+        for k in range(length):
+            slots[pad + k] = d_chunks[k]
+    out: list[str] = []
+    slot_idx = 0
+    for tok in tokens:
+        if tok.kind == 'digit':
+            if slot_idx == 0 and overflow:
+                out.append(overflow)
+            out.append(slots[slot_idx])
+            slot_idx += 1
+        else:
+            out.append(tok.text)
+    return ''.join(out)
+
+def _nf_format_fraction(abs_val: Decimal, spec: _NfFractionSpec) -> tuple[str, bool]:
+    """Format non-negative *abs_val* using a fraction layout."""
+    scale_exp = 2 * spec.percent_count - 3 * spec.scale_commas
+    scaled = abs_val.scaleb(scale_exp) if scale_exp else abs_val
+    if spec.has_int_part:
+        int_part = int(scaled.to_integral_value(rounding='ROUND_FLOOR'))
+        rem = scaled - Decimal(int_part)
+    else:
+        int_part = 0
+        rem = scaled
+    if spec.fixed_denom is not None:
+        denom = spec.fixed_denom
+        num = int(_nf_quantize_decimal(rem * Decimal(denom), 0))
+        if spec.has_int_part and num >= denom:
+            int_part += num // denom
+            num %= denom
+    else:
+        frac = Fraction(rem).limit_denominator(spec.max_denom)
+        num = frac.numerator
+        denom = frac.denominator
+        if spec.has_int_part and num >= denom:
+            int_part += num // denom
+            num %= denom
+    is_zero = int_part == 0 and num == 0
+    int_text = _nf_render_int_tokens(spec.int_tokens, str(int_part), use_grouping=spec.use_grouping) if spec.has_int_part else ''
+    sep_text = ''.join((t.text for t in spec.sep_tokens))
+    trail_text = ''.join((t.text for t in spec.trailing_tokens))
+    if spec.has_int_part and num == 0:
+        has_q = any((t.text == '?' for t in spec.num_tokens)) or any((t.kind == 'digit' and t.text == '?' for t in spec.denom_tokens))
+        if has_q:
+            num_blank = ''.join((' ' if t.text == '?' else '' for t in spec.num_tokens))
+            denom_blank = ''.join((' ' if t.kind in ('lit', 'lit_digit') or t.text == '?' else '' for t in spec.denom_tokens))
+            sep_blank = ' ' * len(sep_text)
+            return (f'{int_text}{sep_blank}{num_blank} {denom_blank}{trail_text}', is_zero)
+        return (f'{int_text}{trail_text}', is_zero)
+    num_text = _nf_render_int_tokens(spec.num_tokens, str(num), use_grouping=False)
+    if spec.fixed_denom is not None:
+        denom_text = str(denom)
+    else:
+        d_str = str(denom)
+        d_len = len(spec.denom_tokens)
+        if len(d_str) < d_len and any((t.text == '?' for t in spec.denom_tokens)):
+            denom_text = d_str + ' ' * (d_len - len(d_str))
+        else:
+            denom_text = _nf_render_int_tokens(spec.denom_tokens, d_str, use_grouping=False)
+    return (f'{int_text}{sep_text}{num_text}/{denom_text}{trail_text}', is_zero)
+
+def _nf_select_numeric_section(sections: tuple[_NfSection, ...], value: float) -> tuple[_NfSection, bool] | None:
+    """Select the section for numeric *value* and whether to prepend `-` if negative.
+
+    Returns `(section, auto_minus)` or `None` if no conditional section matched.
+    """
+    has_conditions = any((s.condition is not None for s in sections))
+    if not has_conditions:
+        count = len(sections)
+        if count == 1:
+            return (sections[0], value < 0)
+        if count == 2:
+            if value < 0:
+                return (sections[1], False)
+            return (sections[0], False)
+        if value > 0:
+            return (sections[0], False)
+        if value < 0:
+            return (sections[1], False)
+        return (sections[2], False)
+    for sec in sections:
+        if sec.condition is not None:
+            if _nf_condition_matches(sec.condition, value):
+                suppress_minus = value < 0 and _nf_condition_is_strictly_negative(sec.condition)
+                return (sec, value < 0 and (not suppress_minus))
+        else:
+            return (sec, value < 0)
+    return None
+
+def _nf_serial_to_ymd_weekday(serial_days: int) -> tuple[int, int, int, int]:
+    """Convert non-negative Excel integer day serial to `(year, month, day, weekday)`.
+
+    Handles Excel's 1900 date system including serial `0` (`1900-01-00`) and
+    the Lotus 1-2-3 leap-year bug at serial `60` (`1900-02-29`).
+    `weekday` is `0=Saturday .. 6=Friday` (`serial_days % 7`).
+    """
+    weekday = serial_days % 7
+    if serial_days == 0:
+        return (1900, 1, 0, weekday)
+    if serial_days < 60:
+        d = _NF_EPOCH_PRE_BUG + timedelta(days=serial_days)
+        return (d.year, d.month, d.day, weekday)
+    if serial_days == 60:
+        return (1900, 2, 29, weekday)
+    d = _NF_EPOCH_POST_BUG + timedelta(days=serial_days)
+    return (d.year, d.month, d.day, weekday)
+
+def _nf_split_decimal(rounded: Decimal, frac_count: int) -> tuple[str, str]:
+    """Return `(int_digits, frac_digits)` for a non-negative quantized `Decimal`."""
+    text = f'{rounded:f}'
+    if frac_count == 0:
+        return (text, '')
+    int_part, _, frac_part = text.partition('.')
+    return (int_part, frac_part.ljust(frac_count, '0')[:frac_count])
+
+def _nf_format_date(value: float, spec: _NfDateSpec) -> str | CoreXlError:
+    """Format an Excel serial number using a compiled date/time section.
+
+    Rounds total seconds once to `spec.fsec_digits` (nearest second when no
+    fractional seconds are displayed) before splitting date and time fields,
+    keeping `yyyy-mm-dd`, `hh:mm`, and `hh:mm:ss` on one consistent clock.
+    """
+    if not math.isfinite(value) or value < 0.0 or value >= _NF_MAX_DATE_SERIAL:
+        return CoreXlError.VALUE
+    dec_serial = Decimal(f'{value:.15g}')
+    total_sec_dec = dec_serial * Decimal(86400)
+    rounded_sec = _nf_quantize_decimal(total_sec_dec, spec.fsec_digits)
+    total_int_sec = int(rounded_sec.to_integral_value(rounding='ROUND_FLOOR'))
+    serial_days, rem_sec = divmod(total_int_sec, 86400)
+    if serial_days >= int(_NF_MAX_DATE_SERIAL):
+        return CoreXlError.VALUE
+    fsec_str = _nf_split_decimal(rounded_sec, spec.fsec_digits)[1] if spec.fsec_digits > 0 else ''
+    year, month, day, weekday = _nf_serial_to_ymd_weekday(serial_days)
+    hour24, rem = divmod(rem_sec, 3600)
+    minute, second = divmod(rem, 60)
+    hour12 = hour24 % 12
+    if hour12 == 0:
+        hour12 = 12
+    is_pm = hour24 >= 12
+    out: list[str] = []
+    for tok in spec.tokens:
+        if tok.kind == 'lit':
+            out.append(tok.text)
+            continue
+        code = tok.text
+        if code == 'yyyy':
+            out.append(f'{year:04d}')
+        elif code == 'yy':
+            out.append(f'{year % 100:02d}')
+        elif code == 'mon':
+            out.append(str(month))
+        elif code == 'mmon':
+            out.append(f'{month:02d}')
+        elif code == 'mmm':
+            out.append(_NF_MONTH_ABBRS[month])
+        elif code == 'mmmm':
+            out.append(_NF_MONTH_NAMES[month])
+        elif code == 'mmmmm':
+            out.append(_NF_MONTH_NAMES[month][0])
+        elif code == 'd':
+            out.append(str(day))
+        elif code == 'dd':
+            out.append(f'{day:02d}')
+        elif code == 'ddd':
+            out.append(_NF_WEEKDAY_ABBRS[weekday])
+        elif code == 'dddd':
+            out.append(_NF_WEEKDAY_NAMES[weekday])
+        elif code == 'h':
+            out.append(str(hour12 if spec.has_ampm else hour24))
+        elif code == 'hh':
+            out.append(f'{(hour12 if spec.has_ampm else hour24):02d}')
+        elif code == 'min':
+            out.append(str(minute))
+        elif code == 'mmin':
+            out.append(f'{minute:02d}')
+        elif code == 's':
+            out.append(str(second))
+        elif code == 'ss':
+            out.append(f'{second:02d}')
+        elif code.startswith('fsec:'):
+            width = int(code[5:])
+            out.append(f'.{fsec_str[:width]}')
+        elif code.startswith('ampm:'):
+            am_txt, pm_txt = code[5:].split('/', 1)
+            out.append(pm_txt if is_pm else am_txt)
+        elif code.startswith('eh:'):
+            width = int(code[3:])
+            out.append(str(total_int_sec // 3600).zfill(width))
+        elif code.startswith('em:'):
+            width = int(code[3:])
+            out.append(str(total_int_sec // 60).zfill(width))
+        elif code.startswith('es:'):
+            width = int(code[3:])
+            out.append(str(total_int_sec).zfill(width))
+    return ''.join(out)
+
+def _nf_format_fixed(abs_val: Decimal, spec: _NfNumericSpec) -> tuple[str, bool]:
+    """Format non-negative *abs_val* with *spec*; return `(text, is_zero)`."""
+    scale_exp = 2 * spec.percent_count - 3 * spec.scale_commas
+    scaled = abs_val.scaleb(scale_exp) if scale_exp else abs_val
+    rounded = _nf_quantize_decimal(scaled, spec.frac_placeholder_count)
+    int_digits, frac_digits = _nf_split_decimal(rounded, spec.frac_placeholder_count)
+    int_text = _nf_render_int_tokens(spec.int_tokens, int_digits, use_grouping=spec.use_grouping)
+    if spec.has_dot:
+        frac_text = _nf_render_frac_tokens(spec.frac_tokens, frac_digits)
+        return (f'{int_text}.{frac_text}', rounded == 0)
+    return (int_text, rounded == 0)
+
+def _nf_format_sci(abs_val: Decimal, mantissa_spec: _NfNumericSpec, exp_spec: _NfNumericSpec, *, always_plus: bool) -> tuple[str, bool]:
+    """Format non-negative *abs_val* in scientific or engineering notation."""
+    scale_exp = 2 * (mantissa_spec.percent_count + exp_spec.percent_count) - 3 * (mantissa_spec.scale_commas + exp_spec.scale_commas)
+    scaled = abs_val.scaleb(scale_exp) if scale_exp else abs_val
+    int_slots = mantissa_spec.int_placeholder_count
+    frac_slots = mantissa_spec.frac_placeholder_count
+    engineering = int_slots > 1 and mantissa_spec.has_int_hash_or_q
+    if scaled == 0:
+        exp = 0
+        rounded_mantissa = _nf_quantize_decimal(Decimal(0), frac_slots)
+    else:
+        adjusted = scaled.adjusted()
+        if engineering:
+            exp = adjusted // int_slots * int_slots
+            step = int_slots
+        else:
+            exp = adjusted - (int_slots - 1)
+            step = 1
+        mantissa = scaled.scaleb(-exp)
+        rounded_mantissa = _nf_quantize_decimal(mantissa, frac_slots)
+        overflow_limit = Decimal(10) ** int_slots
+        if rounded_mantissa >= overflow_limit:
+            exp += step
+            rounded_mantissa = _nf_quantize_decimal(scaled.scaleb(-exp), frac_slots)
+    int_digits, frac_digits = _nf_split_decimal(rounded_mantissa, frac_slots)
+    int_text = _nf_render_int_tokens(mantissa_spec.int_tokens, int_digits, use_grouping=mantissa_spec.use_grouping)
+    if mantissa_spec.has_dot:
+        frac_text = _nf_render_frac_tokens(mantissa_spec.frac_tokens, frac_digits)
+        mantissa_text = f'{int_text}.{frac_text}'
+    else:
+        mantissa_text = int_text
+    exp_sign = '-' if exp < 0 else '+' if always_plus else ''
+    exp_digits = str(abs(exp))
+    exp_text = _nf_render_int_tokens(exp_spec.int_tokens, exp_digits, use_grouping=False)
+    return (f'{mantissa_text}E{exp_sign}{exp_text}', rounded_mantissa == 0)
+
+def _nf_split_numeric_and_text_sections(sections: tuple[_NfSection, ...]) -> tuple[tuple[_NfSection, ...], _NfSection | None]:
+    """Split compiled sections into `(numeric_sections, text_section)`.
+
+    In 2- and 3-section formats, a trailing unconditional `@` section (such as
+    `h:mm;@` or `0.00;@`) acts as the text section rather than a numeric slot.
+    """
+    count = len(sections)
+    if count == 4:
+        return (sections[:3], sections[3])
+    if count in (2, 3) and sections[-1].kind == 'text' and (sections[-1].condition is None):
+        return (sections[:-1], sections[-1])
+    if count == 1 and sections[0].kind == 'text':
+        return (sections, sections[0])
+    return (sections, None)
+
+def _nf_split_sections(fmt: str) -> list[str] | None:
+    """Split *fmt* on unescaped, unquoted, unbracketed `;` into 1..4 sections."""
+    sections: list[str] = []
+    buf: list[str] = []
+    in_quote = False
+    in_bracket = False
+    i = 0
+    n = len(fmt)
+    while i < n:
+        ch = fmt[i]
+        if in_quote:
+            buf.append(ch)
+            if ch == '"':
+                in_quote = False
+            i += 1
+            continue
+        if in_bracket:
+            buf.append(ch)
+            if ch == ']':
+                in_bracket = False
+            i += 1
+            continue
+        if ch == '"':
+            in_quote = True
+            buf.append(ch)
+            i += 1
+        elif ch == '[':
+            in_bracket = True
+            buf.append(ch)
+            i += 1
+        elif ch in ('\\', '_', '*'):
+            if i + 1 >= n:
+                return None
+            buf.append(ch)
+            buf.append(fmt[i + 1])
+            i += 2
+        elif ch == ';':
+            sections.append(''.join(buf))
+            buf.clear()
+            i += 1
+        else:
+            buf.append(ch)
+            i += 1
+    if in_quote or in_bracket:
+        return None
+    sections.append(''.join(buf))
+    if len(sections) > 4:
+        return None
+    return sections
+
+def _nf_try_compile_fraction(tokens: list[_NfToken], condition: _NfCondition | None) -> _NfSection | None:
+    """Compile a fraction format section if *tokens* represent one, else `None`."""
+    slash_indices = [i for i, t in enumerate(tokens) if t.kind == 'slash']
+    if len(slash_indices) != 1:
+        return None
+    if any((t.kind == 'dot' for t in tokens)):
+        return None
+    slash_idx = slash_indices[0]
+    before = tokens[:slash_idx]
+    after = tokens[slash_idx + 1:]
+    num_end = len(before)
+    num_start = num_end
+    while num_start > 0 and before[num_start - 1].kind == 'digit':
+        num_start -= 1
+    if num_start == num_end:
+        return None
+    num_tokens = before[num_start:num_end]
+    denom_end = 0
+    while denom_end < len(after) and after[denom_end].kind in ('digit', 'lit_digit'):
+        denom_end += 1
+    if denom_end == 0:
+        return None
+    denom_raw = after[:denom_end]
+    trailing_raw = after[denom_end:]
+    has_fixed_digit = any((t.kind == 'lit_digit' for t in denom_raw))
+    if has_fixed_digit:
+        denom_str = ''.join((t.text for t in denom_raw))
+        if not denom_str.isdigit() or int(denom_str) <= 0:
+            return None
+        fixed_denom: int | None = int(denom_str)
+        max_denom = fixed_denom
+    else:
+        fixed_denom = None
+        max_denom = 10 ** len(denom_raw) - 1
+    prefix = before[:num_start]
+    int_digit_indices = [i for i, t in enumerate(prefix) if t.kind == 'digit']
+    has_int_part = bool(int_digit_indices)
+    use_grouping = False
+    percent_count = 0
+    scale_commas = 0
+    if has_int_part:
+        last_int_d = int_digit_indices[-1]
+        first_int_d = int_digit_indices[0]
+        trailing_c = last_int_d + 1
+        while trailing_c < len(prefix) and prefix[trailing_c].kind == 'comma':
+            trailing_c += 1
+        scale_commas += trailing_c - (last_int_d + 1)
+        int_tokens: list[_NfToken] = []
+        for idx, tok in enumerate(prefix[:trailing_c]):
+            if tok.kind == 'comma':
+                if first_int_d < idx < last_int_d:
+                    use_grouping = True
+                elif last_int_d < idx < trailing_c:
+                    continue
+                else:
+                    int_tokens.append(_NfToken('lit', ','))
+            elif tok.kind == 'percent':
+                percent_count += 1
+                int_tokens.append(_NfToken('lit', '%'))
+            elif tok.kind == 'lit_digit':
+                int_tokens.append(_NfToken('lit', tok.text))
+            else:
+                int_tokens.append(tok)
+        sep_tokens: list[_NfToken] = []
+        for tok in prefix[trailing_c:]:
+            if tok.kind == 'percent':
+                percent_count += 1
+                sep_tokens.append(_NfToken('lit', '%'))
+            elif tok.kind in ('comma', 'lit_digit'):
+                sep_tokens.append(_NfToken('lit', tok.text))
+            else:
+                sep_tokens.append(tok)
+    else:
+        int_tokens = []
+        sep_tokens = []
+        for tok in prefix:
+            if tok.kind == 'percent':
+                percent_count += 1
+                sep_tokens.append(_NfToken('lit', '%'))
+            elif tok.kind in ('comma', 'lit_digit'):
+                sep_tokens.append(_NfToken('lit', tok.text))
+            else:
+                sep_tokens.append(tok)
+    trailing_tokens: list[_NfToken] = []
+    for tok in trailing_raw:
+        if tok.kind == 'percent':
+            percent_count += 1
+            trailing_tokens.append(_NfToken('lit', '%'))
+        elif tok.kind in ('comma', 'lit_digit'):
+            trailing_tokens.append(_NfToken('lit', tok.text))
+        else:
+            trailing_tokens.append(tok)
+    return _NfSection(kind='fraction', condition=condition, fraction=_NfFractionSpec(int_tokens=tuple(int_tokens), sep_tokens=tuple(sep_tokens), num_tokens=tuple(num_tokens), denom_tokens=tuple(denom_raw), trailing_tokens=tuple(trailing_tokens), has_int_part=has_int_part, fixed_denom=fixed_denom, max_denom=max_denom, use_grouping=use_grouping, percent_count=percent_count, scale_commas=scale_commas))
+
+def _nf_compile_section(sec: str) -> _NfSection | None:
+    """Lex and compile one format section."""
+    lexed = _nf_lex_section(sec)
+    if lexed is None:
+        return None
+    tokens, condition = lexed
+    if not tokens:
+        return _NfSection(kind='empty', condition=condition)
+    has_sys = any((t.kind in ('sysdate', 'systime') for t in tokens))
+    if has_sys:
+        has_explicit = any((t.kind in ('date', 'digit', 'general', 'at', 'exp') for t in tokens))
+        expanded: list[_NfToken] = []
+        for tok in tokens:
+            if tok.kind == 'sysdate':
+                if not has_explicit:
+                    expanded.extend(_NF_SYSDATE_TOKENS)
+            elif tok.kind == 'systime':
+                if not has_explicit:
+                    expanded.extend(_NF_SYSTIME_TOKENS)
+            else:
+                expanded.append(tok)
+        tokens = expanded
+        if not tokens:
+            return _NfSection(kind='empty', condition=condition)
+    has_date = any((t.kind == 'date' for t in tokens))
+    has_digit = any((t.kind == 'digit' for t in tokens))
+    has_general = any((t.kind == 'general' for t in tokens))
+    has_at = any((t.kind == 'at' for t in tokens))
+    has_exp = any((t.kind == 'exp' for t in tokens))
+    if has_date:
+        return _nf_compile_date_section(tokens, condition)
+    if has_general:
+        if has_digit or has_exp or has_at:
+            return None
+        gen_tokens = tuple((_NfToken('lit', t.text) if t.kind in ('comma', 'slash', 'dot', 'percent', 'lit_digit') else t for t in tokens))
+        return _NfSection(kind='general', condition=condition, tokens=gen_tokens)
+    if has_at:
+        if has_digit or has_exp:
+            return None
+        text_tokens = tuple((_NfToken('lit', t.text) if t.kind in ('comma', 'slash', 'dot', 'percent', 'lit_digit') else t for t in tokens))
+        return _NfSection(kind='text', condition=condition, tokens=text_tokens)
+    if has_digit:
+        if has_exp:
+            exp_indices = [i for i, t in enumerate(tokens) if t.kind == 'exp']
+            if len(exp_indices) != 1:
+                return None
+            exp_idx = exp_indices[0]
+            mantissa = _nf_compile_numeric_spec(tokens[:exp_idx], allow_dot=True)
+            exponent = _nf_compile_numeric_spec(tokens[exp_idx + 1:], allow_dot=False)
+            if mantissa is None or exponent is None or exponent.int_placeholder_count == 0 or (mantissa.int_placeholder_count == 0 and mantissa.frac_placeholder_count == 0):
+                return None
+            return _NfSection(kind='sci', condition=condition, numeric=mantissa, exp_numeric=exponent, exp_always_plus=tokens[exp_idx].text == 'E+')
+        frac_sec = _nf_try_compile_fraction(tokens, condition)
+        if frac_sec is not None:
+            return frac_sec
+        num_spec = _nf_compile_numeric_spec(tokens, allow_dot=True)
+        if num_spec is None:
+            return None
+        return _NfSection(kind='fixed', condition=condition, numeric=num_spec)
+    if has_exp:
+        return None
+    lit_tokens = tuple((_NfToken('lit', t.text) for t in tokens))
+    return _NfSection(kind='literal', condition=condition, tokens=lit_tokens)
+
+@lru_cache(maxsize=256)
+def _nf_parse_format(fmt: str) -> tuple[_NfSection, ...] | None:
+    """Parse and cache an Excel custom format string into 1..4 sections."""
+    raw_sections = _nf_split_sections(fmt)
+    if raw_sections is None:
+        return None
+    compiled: list[_NfSection] = []
+    cond_count = 0
+    for raw in raw_sections:
+        sec = _nf_compile_section(raw)
+        if sec is None:
+            return None
+        if sec.condition is not None:
+            cond_count += 1
+        compiled.append(sec)
+    if cond_count > 2:
+        return None
+    return tuple(compiled)
 
 def _parse_countif_criteria(criteria: str) -> tuple[str | None, str]:
     s = criteria.strip()
@@ -316,28 +1243,6 @@ def _whole_grid_value(grid: Grid) -> object:
         return grid.at(0, 0)
     return grid.as_array()
 
-def apply_arithmetic(op: str, ln: float, rn: float) -> float | CoreXlError:
-    """Apply an Excel arithmetic operator to two coerced numbers."""
-    if op == '+':
-        return ln + rn
-    if op == '-':
-        return ln - rn
-    if op == '*':
-        return ln * rn
-    if op == '/':
-        if rn == 0:
-            return CoreXlError.DIV
-        return ln / rn
-    if op == '^':
-        try:
-            value = ln ** rn
-        except (ValueError, OverflowError):
-            return CoreXlError.NUM
-        if isinstance(value, complex):
-            return CoreXlError.NUM
-        return value
-    raise ValueError(f'Unknown arithmetic operator: {op}')
-
 def apply_input_value_map(value: object, mapping: Mapping[Any, Any], *, series_id: str) -> object:
     """Rewrite a public scalar input to its workbook needle.
 
@@ -384,11 +1289,37 @@ def coerce_input_measure(value: V, dtype: str, *, series_id: str, enum: object |
     """
     return cast(V, _coerce_measure(value, dtype, enum))
 
+def compare_numbers(left: float, right: float) -> int:
+    """Compare two floats using Excel's 15-significant-digit precision.
+
+    Values that differ only in binary rounding residue beyond 15 significant
+    digits compare equal (`0`). Exact equality and pairs outside the 15-digit
+    relative envelope skip string formatting.
+    """
+    if left == right:
+        return 0
+    diff = abs(left - right)
+    scale = abs(left) if abs(left) >= abs(right) else abs(right)
+    if diff < SIG15_REL_GUARD * scale and format(left, '.15g') == format(right, '.15g'):
+        return 0
+    return -1 if left < right else 1
+
 def datetime_to_excel_serial(value: datetime) -> float:
-    """Convert a naive datetime to an Excel day serial (1900 date system)."""
+    """Convert a `datetime` to an Excel 1900-system serial number.
+
+    Follows Excel's Lotus 1-2-3 leap-year convention: `1900-01-01` -> `1.0`,
+    `1900-02-28` -> `59.0`, `1900-03-01` -> `61.0` (serial `60` is Excel's
+    fictitious `1900-02-29`). Pre-`1900-01-01` values return strictly negative
+    serials relative to `1900-01-01` so date functions reject them with `#NUM!`.
+    Timezone info, if present, is stripped without shifting wall time.
+    """
     naive = value.replace(tzinfo=None) if value.tzinfo is not None else value
+    if naive < _EXCEL_MIN_DATE:
+        delta = naive - _EXCEL_MIN_DATE
+        return delta.days + (delta.seconds + delta.microseconds / 1000000) / 86400.0
     delta = naive - _EXCEL_EPOCH
-    return delta.days + (delta.seconds + delta.microseconds / 1000000) / 86400.0
+    days = delta.days - 1 if naive < _EXCEL_LOTUS_CUTOFF else delta.days
+    return days + (delta.seconds + delta.microseconds / 1000000) / 86400.0
 
 def _try_parse_iso_date_serial(text: str) -> float | None:
     stripped = text.strip()
@@ -401,12 +1332,130 @@ def _try_parse_iso_date_serial(text: str) -> float | None:
                 parsed = parsed.replace(tzinfo=None)
         else:
             parsed = datetime.combine(date.fromisoformat(stripped), datetime.min.time())
+        if parsed < _EXCEL_MIN_DATE:
+            return None
         return datetime_to_excel_serial(parsed)
     except ValueError:
         return None
 
 def excel_casefold(value: str) -> str:
     return value.casefold()
+
+def _criteria_orders(cell_value: CellValue, op: str, target: float | bool | str) -> bool:
+    """Ordering criterion (`<`, `>`, `<=`, `>=`); never compares across types."""
+    if isinstance(target, str):
+        if not isinstance(cell_value, str):
+            return False
+        left_text, right_text = (excel_casefold(cell_value), excel_casefold(target))
+        cmp = (left_text > right_text) - (left_text < right_text)
+    elif isinstance(target, bool):
+        if not isinstance(cell_value, bool):
+            return False
+        cmp = int(cell_value) - int(target)
+    else:
+        if isinstance(cell_value, bool) or not isinstance(cell_value, numbers.Real):
+            return False
+        cmp = compare_numbers(float(cell_value), float(target))
+    if op == '>':
+        return cmp > 0
+    if op == '<':
+        return cmp < 0
+    if op == '>=':
+        return cmp >= 0
+    return cmp <= 0
+
+def format_general_number(value: float | int) -> str:
+    """Format a number as Excel's General format does when converting to text.
+
+    The value keeps 15 significant digits (trailing zeros trimmed). Fixed-point
+    notation is used while it fits in 20 characters (sign excluded); longer
+    values switch to scientific notation with at least two exponent digits
+    (`1E+20`, `1.2345678901E-09`).
+    """
+    f = float(value)
+    if f == 0 or f != f or f in (float('inf'), float('-inf')):
+        return '0' if f == 0 else str(f)
+    mantissa, exponent_text = f'{abs(f):.14e}'.split('e')
+    exponent = int(exponent_text)
+    digits = mantissa.replace('.', '').rstrip('0') or '0'
+    if exponent >= 0:
+        if len(digits) <= exponent + 1:
+            fixed = digits + '0' * (exponent + 1 - len(digits))
+        else:
+            fixed = f'{digits[:exponent + 1]}.{digits[exponent + 1:]}'
+    else:
+        fixed = f"0.{'0' * (-exponent - 1)}{digits}"
+    if len(fixed) <= 20:
+        text = fixed
+    else:
+        fraction = f'.{digits[1:]}' if len(digits) > 1 else ''
+        sign = '+' if exponent >= 0 else '-'
+        text = f'{digits[0]}{fraction}E{sign}{abs(exponent):02d}'
+    return f'-{text}' if f < 0 else text
+
+def _nf_format_section_for_number(sec: _NfSection, value: float, *, auto_minus: bool) -> str | CoreXlError:
+    """Render *value* using a single compiled section."""
+    if sec.kind == 'empty':
+        return ''
+    if sec.kind == 'date':
+        assert sec.date_spec is not None
+        return _nf_format_date(value, sec.date_spec)
+    if sec.kind == 'general':
+        gen = format_general_number(abs(value) if value < 0 else value)
+        body = ''.join((gen if t.kind == 'general' else t.text for t in sec.tokens))
+        return f'-{body}' if auto_minus and value != 0 else body
+    if sec.kind == 'text':
+        gen = format_general_number(value)
+        return ''.join((gen if t.kind == 'at' else t.text for t in sec.tokens))
+    if sec.kind == 'literal':
+        body = ''.join((t.text for t in sec.tokens))
+        return f'-{body}' if auto_minus and value != 0 else body
+    abs_dec = Decimal(f'{abs(value):.15g}')
+    if sec.kind == 'fixed':
+        assert sec.numeric is not None
+        body, is_zero = _nf_format_fixed(abs_dec, sec.numeric)
+    elif sec.kind == 'sci':
+        assert sec.numeric is not None and sec.exp_numeric is not None
+        body, is_zero = _nf_format_sci(abs_dec, sec.numeric, sec.exp_numeric, always_plus=sec.exp_always_plus)
+    elif sec.kind == 'fraction':
+        assert sec.fraction is not None
+        body, is_zero = _nf_format_fraction(abs_dec, sec.fraction)
+    else:
+        return format_general_number(value)
+    if auto_minus and (not is_zero):
+        return f'-{body}'
+    return body
+
+def format_excel_text(value: float | str | bool, format_text: str) -> str | CoreXlError:
+    """Format a coerced number, boolean, or non-numeric text value with an Excel format string.
+
+    Args:
+        value: A numeric value (`float`), boolean (`bool`), or non-numeric string (`str`).
+        format_text: Excel custom number format code string.
+
+    Returns:
+        Formatted string, `XlError.NUM` for non-finite floats, or `XlError.VALUE`
+        if `format_text` is syntactically invalid, no conditional section matches,
+        or a date format is applied to an out-of-range serial number.
+    """
+    sections = _nf_parse_format(format_text)
+    if sections is None:
+        return CoreXlError.VALUE
+    if isinstance(value, bool):
+        return 'TRUE' if value else 'FALSE'
+    numeric_sections, text_section = _nf_split_numeric_and_text_sections(sections)
+    if isinstance(value, str):
+        if text_section is not None:
+            return _nf_format_section_for_text(text_section, value)
+        return value
+    num = float(value)
+    if not math.isfinite(num):
+        return CoreXlError.NUM
+    selected = _nf_select_numeric_section(numeric_sections, num)
+    if selected is None:
+        return CoreXlError.VALUE
+    sec, auto_minus = selected
+    return _nf_format_section_for_number(sec, num, auto_minus=auto_minus)
 
 def needs_quoting(sheet: str) -> bool:
     """Return True if a sheet name must be wrapped in single quotes in a formula."""
@@ -924,6 +1973,46 @@ def require_input_domain(value: object, domain: Mapping[str, Any], *, series_id:
         return
     _reject_out_of_domain(value, domain, label=series_id)
 
+def snap_close_to_zero(result: float, reference: float) -> float:
+    """Snap floating-point cancellation residue to exact 0.0 (Excel KB 78113).
+
+    When an eligible addition or subtraction (top-level unparenthesized `+`/`-`
+    or the final numeric addition in `SUM`/`AVERAGE`) leaves a non-zero residue
+    whose binary exponent is at least 50 below the prior operand's binary
+    exponent, Excel replaces the residue with exact `0.0`.
+    """
+    if result == 0.0:
+        return 0.0
+    if reference == 0.0 or not math.isfinite(result) or (not math.isfinite(reference)):
+        return result
+    if math.frexp(reference)[1] - math.frexp(result)[1] >= _SNAP_TO_ZERO_EXPONENT_GAP:
+        return 0.0
+    return result
+
+def apply_arithmetic(op: str, ln: float, rn: float, *, snap_near_zero: bool=False) -> float | CoreXlError:
+    """Apply an Excel arithmetic operator to two coerced numbers."""
+    if op == '+':
+        result = ln + rn
+        return snap_close_to_zero(result, ln) if snap_near_zero else result
+    if op == '-':
+        result = ln - rn
+        return snap_close_to_zero(result, ln) if snap_near_zero else result
+    if op == '*':
+        return ln * rn
+    if op == '/':
+        if rn == 0:
+            return CoreXlError.DIV
+        return ln / rn
+    if op == '^':
+        try:
+            value = ln ** rn
+        except (ValueError, OverflowError):
+            return CoreXlError.NUM
+        if isinstance(value, complex):
+            return CoreXlError.NUM
+        return value
+    raise ValueError(f'Unknown arithmetic operator: {op}')
+
 def to_bool(value: FormulaValue) -> bool | CoreXlError:
     scalar = as_scalar(value)
     if isinstance(scalar, CoreXlError):
@@ -946,31 +2035,37 @@ def to_bool(value: FormulaValue) -> bool | CoreXlError:
         return CoreXlError.VALUE
     return CoreXlError.VALUE
 
-def _consume_logical_cells(args: tuple[CellValue, ...], *, short_circuit_true: bool) -> bool | CoreXlError:
-    """Walk logical cells across arguments with Excel AND/OR semantics."""
+def _consume_logical_cells(args: tuple[CellValue, ...], *, any_true: bool) -> bool | CoreXlError:
+    """Walk logical cells across arguments with Excel AND/OR semantics.
+
+    Excel inspects every cell: the first error wins even after the deciding
+    value (`OR(TRUE, 1/0)` is `#DIV/0!`). Blanks and text that is not a
+    logical are skipped; with no logical values left the result is `#VALUE!`.
+    `any_true` selects OR (any TRUE) rather than AND (all TRUE).
+    """
     found_logical = False
+    decided = False
     for arg in args:
         for cell in _iter_logical_cells(arg):
             if cell is None:
                 continue
             if isinstance(cell, CoreXlError):
                 return cell
-            found_logical = True
             b = to_bool(cell)
             if isinstance(b, CoreXlError):
+                if isinstance(cell, str):
+                    continue
                 return b
-            if short_circuit_true:
-                if b:
-                    return True
-            elif not b:
-                return False
+            found_logical = True
+            if b is any_true:
+                decided = True
     if not found_logical:
         return CoreXlError.VALUE
-    return not short_circuit_true
+    return decided if any_true else not decided
 
 def logical_and(*args: CellValue) -> bool | CoreXlError:
     """Return logical AND across scalar and range arguments."""
-    return _consume_logical_cells(args, short_circuit_true=False)
+    return _consume_logical_cells(args, any_true=False)
 
 def logical_if(cond: object, then_value: object, else_value: object=False) -> object:
     """Return `then_value` or `else_value` under Excel `IF` semantics.
@@ -1019,7 +2114,7 @@ def logical_not(arg: CellValue) -> bool | CoreXlError:
 
 def logical_or(*args: CellValue) -> bool | CoreXlError:
     """Return logical OR across scalar and range arguments."""
-    return _consume_logical_cells(args, short_circuit_true=True)
+    return _consume_logical_cells(args, any_true=True)
 
 def to_string(value: FormulaValue) -> str:
     scalar = as_scalar(value)
@@ -1031,66 +2126,10 @@ def to_string(value: FormulaValue) -> str:
     if isinstance(value, bool):
         return 'TRUE' if value else 'FALSE'
     if isinstance(value, (int, float)):
-        return _format_general_number(float(value))
+        return format_general_number(float(value))
     if isinstance(value, str):
         return value
     return str(value)
-
-def _compare_rank_key(value: FormulaValue) -> tuple[int, float | str | bool]:
-    """Return `(type_rank, key)` using Excel's number < text < logical order.
-
-    Non-blank comparison never coerces across types. Callers handle blank
-    (`None`) operands before calling this helper so blanks coerce to match the
-    other operand's type (`0.0` for numbers, `""` for text, `False` for
-    booleans).
-    """
-    if value is None:
-        return (0, 0.0)
-    if isinstance(value, bool):
-        return (2, value)
-    if isinstance(value, int | float):
-        return (0, float(value))
-    if isinstance(value, str):
-        return (1, excel_casefold(value))
-    return (1, excel_casefold(to_string(value)))
-
-def compare_scalars(op: str, left: FormulaValue, right: FormulaValue) -> bool | CoreXlError:
-    """Compare two scalar cell values using Excel type-rank and blank coercion rules.
-
-    Non-blank operands follow Excel's `number < text < logical` order without
-    cross-type coercion. A blank (`None`) operand coerces to match the other
-    operand's type (`0.0` against numbers, `""` against text, `False` against
-    booleans); two blanks compare equal.
-    """
-    if isinstance(left, CoreXlError):
-        return left
-    if isinstance(right, CoreXlError):
-        return right
-    if left is None and right is None:
-        return _apply_cmp(op, 0)
-    if left is None:
-        right_rank, right_key = _compare_rank_key(right)
-        left_rank, left_key = (right_rank, _BLANK_KEY_FOR_RANK[right_rank])
-    elif right is None:
-        left_rank, left_key = _compare_rank_key(left)
-        right_rank, right_key = (left_rank, _BLANK_KEY_FOR_RANK[left_rank])
-    else:
-        left_rank, left_key = _compare_rank_key(left)
-        right_rank, right_key = _compare_rank_key(right)
-    if left_rank != right_rank:
-        cmp = -1 if left_rank < right_rank else 1
-    elif left_key == right_key:
-        cmp = 0
-    elif left_rank == 0:
-        cmp = -1 if float(left_key) < float(right_key) else 1
-    elif left_rank == 1:
-        cmp = -1 if str(left_key) < str(right_key) else 1
-    else:
-        cmp = -1 if bool(left_key) < bool(right_key) else 1
-    return _apply_cmp(op, cmp)
-
-def _compare_scalars(op: str, left: FormulaValue, right: FormulaValue) -> bool | CoreXlError:
-    return compare_scalars(op, left, right)
 
 def concat_scalars(left: CellValue, right: CellValue) -> str:
     return to_string(left) + to_string(right)
@@ -1124,25 +2163,6 @@ def lower_text(text: CellValue) -> str | CoreXlError:
         return scalar
     return to_string(cast(CellValue, scalar)).lower()
 
-def map_compare(op: str, left: object, right: object) -> object:
-    """Element-wise comparison over scalar or broadcast array operands."""
-    pair = _broadcast_grids(left, right)
-    if isinstance(pair, CoreXlError):
-        return pair
-    if pair is None:
-        return compare_scalars(op, cast(CellValue, left), cast(CellValue, right))
-    arr_left, arr_right = pair
-    result: list[list[CellValue]] = []
-    for row0 in range(arr_left.nrows):
-        out_row: list[CellValue] = []
-        for col0 in range(arr_left.ncols):
-            cell = compare_scalars(op, cast(CellValue, arr_left.at(row0, col0)), cast(CellValue, arr_right.at(row0, col0)))
-            if isinstance(cell, CoreXlError):
-                return cell
-            out_row.append(cell)
-        result.append(out_row)
-    return result
-
 def map_concat(left: object, right: object) -> object:
     """Element-wise string concatenation over scalar or broadcast array operands."""
     pair = _broadcast_grids(left, right)
@@ -1163,17 +2183,6 @@ def map_concat(left: object, right: object) -> object:
             rv = arr_right.at(row0, col0)
             out_row.append(concat_scalars(cast(CellValue, lv), cast(CellValue, rv)))
         result.append(out_row)
-    return result
-
-def reference_compare_array(op: str, arr_left: Any, arr_right: Any) -> Any | CoreXlError:
-    """Element-wise comparison over broadcast object ndarrays (C-order, fail-fast)."""
-    import numpy as np
-    result = np.empty(arr_left.shape, dtype=object)
-    for indices in np.ndindex(arr_left.shape):
-        cell = compare_scalars(op, arr_left[indices], arr_right[indices])
-        if isinstance(cell, CoreXlError):
-            return cell
-        result[indices] = cell
     return result
 
 def reference_concat_array(arr_left: Any, arr_right: Any) -> Any:
@@ -1202,6 +2211,16 @@ def try_coerce_string_to_float(text: str) -> float | None:
     except ValueError:
         return _try_parse_iso_date_serial(stripped)
 
+def _criteria_operand(text: str) -> float | bool | str:
+    """Type a criteria operand: a number, a logical (`TRUE`/`FALSE`), else text."""
+    number = try_coerce_string_to_float(text)
+    if number is not None:
+        return number
+    upper = text.upper()
+    if upper in ('TRUE', 'FALSE'):
+        return upper == 'TRUE'
+    return text
+
 def to_number(value: FormulaValue) -> float | CoreXlError:
     scalar = as_scalar(value)
     if isinstance(scalar, CoreXlError):
@@ -1213,6 +2232,12 @@ def to_number(value: FormulaValue) -> float | CoreXlError:
         return 1.0 if value else 0.0
     if isinstance(value, (int, float)):
         return float(value)
+    if isinstance(value, datetime):
+        return datetime_to_excel_serial(value)
+    if isinstance(value, date):
+        return datetime_to_excel_serial(datetime.combine(value, datetime.min.time()))
+    if isinstance(value, time):
+        return (value.hour * 3600 + value.minute * 60 + value.second + value.microsecond / 1000000) / 86400.0
     if isinstance(value, str):
         number = try_coerce_string_to_float(value)
         if number is None:
@@ -1220,7 +2245,7 @@ def to_number(value: FormulaValue) -> float | CoreXlError:
         return number
     return CoreXlError.VALUE
 
-def _apply_arithmetic_cell(op: str, left: Scalar, right: Scalar) -> CellValue:
+def _apply_arithmetic_cell(op: str, left: Scalar, right: Scalar, *, snap_near_zero: bool=False) -> CellValue:
     if isinstance(left, CoreXlError):
         return left
     if isinstance(right, CoreXlError):
@@ -1231,27 +2256,14 @@ def _apply_arithmetic_cell(op: str, left: Scalar, right: Scalar) -> CellValue:
         return ln
     if isinstance(rn, CoreXlError):
         return rn
-    return apply_arithmetic(op, ln, rn)
-
-def _compare_values(a: object, b: object) -> int:
-    a = _as_scalar(a)
-    b = _as_scalar(b)
-    an = to_number(a)
-    bn = to_number(b)
-    if not isinstance(an, CoreXlError) and (not isinstance(bn, CoreXlError)):
-        return -1 if an < bn else 1 if an > bn else 0
-    if isinstance(a, str) and isinstance(b, str):
-        af = excel_casefold(a)
-        bf = excel_casefold(b)
-        return -1 if af < bf else 1 if af > bf else 0
-    return 0
+    return apply_arithmetic(op, ln, rn, snap_near_zero=snap_near_zero)
 
 def _iter_aggregate_numbers(*args: CellValue) -> Iterator[float | CoreXlError]:
-    """Yield numbers for SUM/AVERAGE/MIN/MAX/STDEV with Excel arg semantics.
+    """Yield numbers for SUM/AVERAGE/MIN/MAX/NPV/STDEV with Excel arg semantics.
 
     Range/array arguments keep only numeric cells: blanks, text, and booleans
-    are skipped; `XlError` values propagate. Literal scalar arguments still
-    coerce via `to_number` (so `SUM(1, "2", TRUE)` is 4).
+    are skipped; `XlError` values propagate. Direct scalar arguments coerce via
+    `to_number` (so `SUM(1, "2", TRUE)` is 4).
     """
     for arg in args:
         grid = Grid.wrap(arg)
@@ -1271,16 +2283,66 @@ def _iter_aggregate_numbers(*args: CellValue) -> Iterator[float | CoreXlError]:
             return
         yield float(number)
 
-def _values_match(a: object, b: object) -> bool:
-    a = _as_scalar(a)
-    b = _as_scalar(b)
-    if isinstance(a, str) and isinstance(b, str):
-        return excel_casefold(a) == excel_casefold(b)
-    an = to_number(a)
-    bn = to_number(b)
-    if not isinstance(an, CoreXlError) and (not isinstance(bn, CoreXlError)):
-        return an == bn
-    return a == b
+def _serial_to_ymd(serial_number: object) -> tuple[int, int, int] | CoreXlError:
+    """Resolve an Excel date serial (or date/datetime/time via `to_number`) to `(year, month, day)`.
+
+    Matches Excel's 1900 date system:
+    - `0 <= serial < 1` (including blank `None`, `False`, and `datetime.time`) maps to `(1900, 1, 0)`.
+    - `1 <= int(serial) <= 59` maps to `1900-01-01` .. `1900-02-28`.
+    - `int(serial) == 60` maps to `(1900, 2, 29)` (Lotus 1-2-3 leap day).
+    - `61 <= int(serial) <= 2958465` maps to `1900-03-01` .. `9999-12-31`.
+    - Negative, non-finite, or `> 2958465` serials return `XlError.NUM`.
+    - Non-numeric / non-date strings and multi-cell ranges return `XlError.VALUE`.
+    """
+    serial = to_number(cast(CellValue, serial_number))
+    if isinstance(serial, CoreXlError):
+        return serial
+    if not math.isfinite(serial) or serial < 0.0:
+        return CoreXlError.NUM
+    day_num = int(serial)
+    if day_num > _EXCEL_MAX_SERIAL:
+        return CoreXlError.NUM
+    if day_num == 0:
+        return (1900, 1, 0)
+    if day_num < 60:
+        resolved = _EXCEL_PRE_LOTUS_EPOCH_DATE + timedelta(days=day_num)
+        return (resolved.year, resolved.month, resolved.day)
+    if day_num == 60:
+        return (1900, 2, 29)
+    resolved = _EXCEL_EPOCH_DATE + timedelta(days=day_num)
+    return (resolved.year, resolved.month, resolved.day)
+
+def _extract_date_part(args: tuple[object, ...], index: int) -> int | CoreXlError:
+    """Validate single-argument arity and return the requested `(year, month, day)` component."""
+    for arg in args:
+        if isinstance(arg, CoreXlError):
+            return arg
+    if len(args) != 1:
+        return CoreXlError.VALUE
+    ymd = _serial_to_ymd(args[0])
+    if isinstance(ymd, CoreXlError):
+        return ymd
+    return ymd[index]
+
+def _sum_and_count(*args: CellValue) -> tuple[float, int] | CoreXlError:
+    """Accumulate numeric values for `SUM`/`AVERAGE` with KB 78113 zero snapping.
+
+    Saves `prev = total` before every numeric addend (whether from a range,
+    cell reference, or coerced direct scalar) and snaps the final total against
+    `prev` via `snap_close_to_zero`. A trailing zero addend of any kind (`0`,
+    `FALSE`, `"0"`, an omitted argument, or a `0` cell) leaves `prev` equal to
+    the residue so the residue survives, matching live Excel.
+    """
+    total = 0.0
+    prev = 0.0
+    count = 0
+    for value in _iter_aggregate_numbers(*args):
+        if isinstance(value, CoreXlError):
+            return value
+        prev = total
+        total += value
+        count += 1
+    return (snap_close_to_zero(total, prev), count)
 
 def abs_number(*args: CellValue) -> float | CoreXlError:
     """Return the absolute value of a number (Excel ``ABS``)."""
@@ -1292,17 +2354,138 @@ def abs_number(*args: CellValue) -> float | CoreXlError:
     return float(abs(n))
 
 def average_cells(*args: CellValue) -> float | CoreXlError:
-    """Return the average of numeric cells."""
-    total = 0.0
-    count = 0
-    for value in _iter_aggregate_numbers(*args):
-        if isinstance(value, CoreXlError):
-            return value
-        total += value
-        count += 1
+    """Return the arithmetic mean of numeric cells with KB 78113 zero snapping.
+
+    Uses the same last-addition accumulation and close-to-zero snapping as
+    `sum_cells` before dividing by the numeric count. Returns `#DIV/0!` when no
+    numeric values are present.
+    """
+    acc = _sum_and_count(*args)
+    if isinstance(acc, CoreXlError):
+        return acc
+    total, count = acc
     if count == 0:
         return CoreXlError.DIV
     return float(total / count)
+
+def count_cells(*args: CellValue) -> int:
+    """Count numbers (Excel `COUNT`).
+
+    Range/array arguments count only numeric cells. Direct arguments also count
+    booleans and numeric text (`COUNT(1, "2", TRUE)` is 3). Errors and omitted
+    arguments are never counted, and never propagate.
+    """
+    count = 0
+    for arg in args:
+        grid = Grid.wrap(arg)
+        if grid is not None:
+            count += sum((1 for cell in grid.iter_raw() if isinstance(cell, numbers.Real) and (not isinstance(cell, bool))))
+        elif arg is not None and (not isinstance(arg, CoreXlError)):
+            count += not isinstance(to_number(arg), CoreXlError)
+    return count
+
+def day_of_date(*args: object) -> int | CoreXlError:
+    """Return the day of the month (0..31) of an Excel date (Excel `DAY`)."""
+    return _extract_date_part(args, 2)
+
+def excel_compare_key(value: FormulaValue) -> tuple[int, float | str | bool]:
+    """Return `(type_rank, key)` using Excel's number < text < logical order.
+
+    A blank (`None`) compares as the number `0`. `date`/`datetime`/`time` values
+    compare as their Excel serial numbers. The empty string is text. Comparison
+    never coerces across types.
+    """
+    if value is None:
+        return (0, 0.0)
+    if isinstance(value, bool):
+        return (2, value)
+    if isinstance(value, numbers.Real):
+        return (0, float(value))
+    if isinstance(value, (date, time)):
+        serial = to_number(cast(CellValue, value))
+        if not isinstance(serial, CoreXlError):
+            return (0, serial)
+    if isinstance(value, str):
+        return (1, excel_casefold(value))
+    return (1, excel_casefold(to_string(value)))
+
+def _compare_values(cell: object, lookup: object) -> int | None:
+    """Compare a lookup cell against `lookup` when both share an Excel type.
+
+    Returns `-1`, `0`, or `1` when `cell` and `lookup` belong to the same
+    Excel value type (number, text, or logical), or `None` when `cell` is
+    blank, either side is an error, or their types differ. A blank `lookup`
+    value compares as numeric `0` (matching `_exact_match`).
+    """
+    cell = _as_scalar(cell)
+    lookup = _as_scalar(lookup)
+    if cell is None or isinstance(cell, CoreXlError) or isinstance(lookup, CoreXlError):
+        return None
+    cell_key = excel_compare_key(cast(CellValue, cell))
+    lookup_key = excel_compare_key(cast(CellValue, lookup))
+    if cell_key[0] != lookup_key[0]:
+        return None
+    if cell_key == lookup_key:
+        return 0
+    return -1 if _key_before(cell_key, lookup_key) else 1
+
+def _approximate_match_index(cells: Iterable[Scalar], lookup_value: object, *, descending: bool=False) -> int | None:
+    """Return the 0-based index of the last matching cell in a sorted scan.
+
+    Blank, error, and mismatched-type cells in the lookup vector are skipped,
+    matching Excel's approximate `LOOKUP`, `MATCH` (`match_type` `1` / `-1`),
+    `VLOOKUP`, and `HLOOKUP`.
+    """
+    last_match: int | None = None
+    for i, cell in enumerate(cells):
+        cmp = _compare_values(cell, lookup_value)
+        if cmp is None:
+            continue
+        if cmp >= 0 if descending else cmp <= 0:
+            last_match = i
+        else:
+            break
+    return last_match
+
+def compare_scalars(op: str, left: FormulaValue, right: FormulaValue) -> bool | CoreXlError:
+    """Compare two scalar cell values using Excel type-rank and blank coercion rules.
+
+    Non-blank operands follow Excel's `number < text < logical` order without
+    cross-type coercion. Numeric comparisons normalize to Excel's 15 significant
+    digits so binary rounding residue beyond the 15th significant digit compares
+    equal. A blank (`None`) operand coerces to match the other operand's type
+    (`0.0` against numbers, `""` against text, `False` against booleans); two
+    blanks compare equal.
+    """
+    if isinstance(left, CoreXlError):
+        return left
+    if isinstance(right, CoreXlError):
+        return right
+    if left is None and right is None:
+        return _apply_cmp(op, 0)
+    if left is None:
+        right_rank, right_key = excel_compare_key(right)
+        left_rank, left_key = (right_rank, _BLANK_KEY_FOR_RANK[right_rank])
+    elif right is None:
+        left_rank, left_key = excel_compare_key(left)
+        right_rank, right_key = (left_rank, _BLANK_KEY_FOR_RANK[left_rank])
+    else:
+        left_rank, left_key = excel_compare_key(left)
+        right_rank, right_key = excel_compare_key(right)
+    if left_rank != right_rank:
+        cmp = -1 if left_rank < right_rank else 1
+    elif left_rank == 0:
+        cmp = compare_numbers(float(left_key), float(right_key))
+    elif left_key == right_key:
+        cmp = 0
+    elif left_rank == 1:
+        cmp = -1 if str(left_key) < str(right_key) else 1
+    else:
+        cmp = -1 if bool(left_key) < bool(right_key) else 1
+    return _apply_cmp(op, cmp)
+
+def _compare_scalars(op: str, left: FormulaValue, right: FormulaValue) -> bool | CoreXlError:
+    return compare_scalars(op, left, right)
 
 def exp_number(*args: CellValue) -> float | CoreXlError:
     """Return e raised to the power of a number (Excel ``EXP``)."""
@@ -1315,35 +2498,6 @@ def exp_number(*args: CellValue) -> float | CoreXlError:
         return float(math.exp(n))
     except OverflowError:
         return CoreXlError.NUM
-
-def hlookup_cells(lookup_value: object, table_array: object, row_index_num: object, range_lookup: object=True) -> Scalar:
-    """Excel HLOOKUP over a lazy grid or nested-list array."""
-    rn = to_number(cast(CellValue, row_index_num))
-    if isinstance(rn, CoreXlError):
-        return rn
-    row_index = int(rn)
-    if row_index < 1:
-        return CoreXlError.VALUE
-    grid = Grid.wrap(table_array)
-    if grid is None:
-        return CoreXlError.VALUE
-    if row_index > grid.nrows:
-        return CoreXlError.REF
-    exact_match = not bool(range_lookup)
-    if exact_match:
-        for i in range(grid.ncols):
-            if _values_match(lookup_value, grid.at(0, i)):
-                return grid.at(row_index - 1, i)
-        return CoreXlError.NA
-    last_match_idx = None
-    for i in range(grid.ncols):
-        if _compare_values(grid.at(0, i), lookup_value) <= 0:
-            last_match_idx = i
-        else:
-            break
-    if last_match_idx is None:
-        return CoreXlError.NA
-    return grid.at(row_index - 1, last_match_idx)
 
 def index_cells(array: object, row_num: object=None, col_num: object=None) -> object:
     """Excel INDEX over a lazy grid or nested-list array.
@@ -1480,9 +2634,12 @@ def left_chars(text: CellValue, num_chars: CellValue=1) -> str | CoreXlError:
 def lookup_cells(lookup_value: object, lookup_vector_or_array: object, result_vector: object=None) -> Scalar:
     """Excel LOOKUP over a lazy grid or nested-list array.
 
-    Error values in the lookup vector are skipped (Excel), so idioms such as
-    `LOOKUP(2, 1/(rng<>0), rng)` return the last non-error match.
+    Error values and mismatched-type cells in the lookup vector are skipped
+    (Excel), so idioms such as `LOOKUP(2, 1/(rng<>0), rng)` return the last
+    matching numeric entry.
     """
+    if isinstance(lookup_value, CoreXlError):
+        return lookup_value
     grid = _coerce_grid(lookup_vector_or_array)
     if grid is None:
         return CoreXlError.VALUE
@@ -1513,20 +2670,12 @@ def lookup_cells(lookup_value: object, lookup_vector_or_array: object, result_ve
             return CoreXlError.NA
         lookup_flat = grid
         result_flat = result_grid
-    last_match_idx = None
-    for i in range(lookup_flat.size):
-        cell = lookup_flat.at_flat(i)
-        if isinstance(cell, CoreXlError):
-            continue
-        if _compare_values(cell, lookup_value) <= 0:
-            last_match_idx = i
-        else:
-            break
+    last_match_idx = _approximate_match_index((lookup_flat.at_flat(i) for i in range(lookup_flat.size)), lookup_value)
     if last_match_idx is None:
         return CoreXlError.NA
     return result_flat.at_flat(last_match_idx)
 
-def map_arithmetic(op: str, left: object, right: object) -> object:
+def map_arithmetic(op: str, left: object, right: object, *, snap_near_zero: bool=False) -> object:
     """Element-wise arithmetic over scalar or broadcast array operands.
 
     Array results embed per-element ``XlError`` values rather than collapsing
@@ -1536,13 +2685,32 @@ def map_arithmetic(op: str, left: object, right: object) -> object:
     if isinstance(pair, CoreXlError):
         return pair
     if pair is None:
-        return _apply_arithmetic_cell(op, cast(Scalar, left), cast(Scalar, right))
+        return _apply_arithmetic_cell(op, cast(Scalar, left), cast(Scalar, right), snap_near_zero=snap_near_zero)
     arr_left, arr_right = pair
     result: list[list[CellValue]] = []
     for row0 in range(arr_left.nrows):
         out_row: list[CellValue] = []
         for col0 in range(arr_left.ncols):
-            out_row.append(_apply_arithmetic_cell(op, arr_left.at(row0, col0), arr_right.at(row0, col0)))
+            out_row.append(_apply_arithmetic_cell(op, arr_left.at(row0, col0), arr_right.at(row0, col0), snap_near_zero=snap_near_zero))
+        result.append(out_row)
+    return result
+
+def map_compare(op: str, left: object, right: object) -> object:
+    """Element-wise comparison over scalar or broadcast array operands."""
+    pair = _broadcast_grids(left, right)
+    if isinstance(pair, CoreXlError):
+        return pair
+    if pair is None:
+        return compare_scalars(op, cast(CellValue, left), cast(CellValue, right))
+    arr_left, arr_right = pair
+    result: list[list[CellValue]] = []
+    for row0 in range(arr_left.nrows):
+        out_row: list[CellValue] = []
+        for col0 in range(arr_left.ncols):
+            cell = compare_scalars(op, cast(CellValue, arr_left.at(row0, col0)), cast(CellValue, arr_right.at(row0, col0)))
+            if isinstance(cell, CoreXlError):
+                return cell
+            out_row.append(cell)
         result.append(out_row)
     return result
 
@@ -1582,42 +2750,6 @@ def map_unary(op: str, value: object) -> object:
                 raise ValueError(f'Unknown unary operator: {op}')
         result.append(out_row)
     return result
-
-def match_cells(lookup_value: object, lookup_array: object, match_type: object=1) -> int | CoreXlError:
-    """Excel MATCH over a lazy grid or nested-list array."""
-    mt = to_number(cast(CellValue, match_type))
-    if isinstance(mt, CoreXlError):
-        return mt
-    match_type_int = int(mt)
-    if isinstance(lookup_array, CoreXlError):
-        return lookup_array
-    grid = Grid.wrap(lookup_array)
-    if grid is None:
-        grid_wrapped = Grid.wrap([[lookup_array]])
-        assert grid_wrapped is not None
-        grid = grid_wrapped
-    if match_type_int == 0:
-        for i in range(grid.size):
-            if _values_match(lookup_value, grid.at_flat(i)):
-                return i + 1
-        return CoreXlError.NA
-    if match_type_int == 1:
-        last_match = None
-        for i in range(grid.size):
-            if _compare_values(grid.at_flat(i), lookup_value) <= 0:
-                last_match = i + 1
-            else:
-                break
-        return CoreXlError.NA if last_match is None else last_match
-    if match_type_int == -1:
-        last_match = None
-        for i in range(grid.size):
-            if _compare_values(grid.at_flat(i), lookup_value) >= 0:
-                last_match = i + 1
-            else:
-                break
-        return CoreXlError.NA if last_match is None else last_match
-    return CoreXlError.VALUE
 
 def max_cells(*args: CellValue) -> float | CoreXlError:
     """Return the maximum of numeric cells."""
@@ -1665,6 +2797,10 @@ def min_cells(*args: CellValue) -> float | CoreXlError:
         return 0.0
     return current
 
+def month_of_date(*args: object) -> int | CoreXlError:
+    """Return the month (1..12) of an Excel date (Excel `MONTH`)."""
+    return _extract_date_part(args, 1)
+
 def normdist_value(x: CellValue, mean: CellValue, standard_dev: CellValue, cumulative: CellValue) -> float | CoreXlError:
     """Return the normal distribution value."""
     xx = to_number(x)
@@ -1687,24 +2823,38 @@ def normdist_value(x: CellValue, mean: CellValue, standard_dev: CellValue, cumul
     return 1.0 / (sd * math.sqrt(2.0 * math.pi)) * math.exp(-0.5 * z * z)
 
 def npv_cells(rate: CellValue, *values: CellValue) -> float | CoreXlError:
-    """Return net present value for a rate and cash flows."""
+    """Return net present value for a rate and cash flows (Excel `NPV`).
+
+    Cash flows follow `SUM` argument semantics: text, booleans and blanks inside
+    references are skipped (they do not occupy a period); direct arguments coerce.
+    Ranges with no numeric cells evaluate to `0.0`; omitting cash-flow arguments
+    entirely returns `#VALUE!`. After scanning cash-flow arguments for errors,
+    a rate of `-1` returns `#DIV/0!` even when every cash-flow cell is skipped.
+    """
     r = to_number(rate)
     if isinstance(r, CoreXlError):
         return r
+    if not values:
+        return CoreXlError.VALUE
+    if r == -1:
+        for n in _iter_aggregate_numbers(*values):
+            if isinstance(n, CoreXlError):
+                return n
+        return CoreXlError.DIV
     result = 0.0
-    count = 0
-    for v in flatten(*values):
-        n = to_number(v)
+    for period, n in enumerate(_iter_aggregate_numbers(*values), start=1):
         if isinstance(n, CoreXlError):
             return n
-        count += 1
-        result += float(n) / (1 + r) ** count
-    if count == 0:
-        return CoreXlError.VALUE
+        result += n / (1 + r) ** period
     return result
 
-def numbervalue_parse(text: CellValue, decimal_separator: CellValue='.', group_separator: CellValue=',') -> float | CoreXlError:
-    """Convert text to a number with explicit decimal and group separators."""
+def numbervalue_parse(text: CellValue, decimal_separator: CellValue='.', group_separator: CellValue=None) -> float | CoreXlError:
+    """Convert text to a number with explicit separators (Excel `NUMBERVALUE`).
+
+    Only the first character of each separator is used. An omitted group
+    separator defaults to `,` unless that is the decimal separator. Spaces are
+    ignored anywhere, empty text is `0`, and each trailing `%` divides by 100.
+    """
     if isinstance(text, CoreXlError):
         return text
     if isinstance(decimal_separator, CoreXlError):
@@ -1713,51 +2863,48 @@ def numbervalue_parse(text: CellValue, decimal_separator: CellValue='.', group_s
         return group_separator
     if not isinstance(text, str):
         return to_number(text)
-    dec_sep = to_string(decimal_separator)
-    grp_sep = to_string(group_separator)
+    dec_sep = to_string(decimal_separator)[:1]
+    if group_separator is None:
+        grp_sep = '' if dec_sep == ',' else ','
+    else:
+        grp_sep = to_string(group_separator)[:1]
     if dec_sep == '' or dec_sep == grp_sep:
         return CoreXlError.VALUE
-    s = text.replace('\xa0', ' ').strip()
+    s = ''.join(text.split())
     if s == '':
         return 0.0
     currency_symbols = '$€£¥'
-    while s and (s[0] in currency_symbols or s[-1] in currency_symbols):
-        s = s.lstrip(currency_symbols).rstrip(currency_symbols).strip()
-        if s == '':
-            return CoreXlError.VALUE
+    s = s.strip(currency_symbols)
+    if s == '':
+        return CoreXlError.VALUE
     negative = False
     if s.startswith('(') and s.endswith(')'):
         negative = True
-        s = s[1:-1].strip()
+        s = s[1:-1]
         if s == '':
             return CoreXlError.VALUE
-    percent = False
-    if s.endswith('%'):
-        percent = True
-        s = s[:-1].strip()
-        if s == '':
-            return CoreXlError.VALUE
+    percent_count = len(s) - len(s.rstrip('%'))
+    s = s.rstrip('%')
+    if s == '':
+        return CoreXlError.VALUE
     sign = 1.0
     if s.startswith(('+', '-')):
         if s[0] == '-':
             sign = -1.0
-        s = s[1:].strip()
-        if s == '':
-            return CoreXlError.VALUE
-    while s and (s[0] in currency_symbols or s[-1] in currency_symbols):
-        s = s.lstrip(currency_symbols).rstrip(currency_symbols).strip()
-        if s == '':
-            return CoreXlError.VALUE
+        s = s[1:]
+    s = s.strip(currency_symbols)
+    if s == '' or s.count(dec_sep) > 1:
+        return CoreXlError.VALUE
+    integer_part, _, fraction_part = s.partition(dec_sep)
+    if grp_sep and grp_sep in fraction_part:
+        return CoreXlError.VALUE
     if grp_sep:
-        s = s.replace(grp_sep, '')
-    if dec_sep != '.':
-        s = s.replace(dec_sep, '.')
+        integer_part = integer_part.replace(grp_sep, '')
     try:
-        value = float(s)
+        value = float(f'{integer_part}.{fraction_part}' if fraction_part else integer_part)
     except ValueError:
         return CoreXlError.VALUE
-    if percent:
-        value /= 100.0
+    value /= 100.0 ** percent_count
     if negative:
         value = -abs(value)
     return value * sign
@@ -1779,11 +2926,13 @@ def rank_number(number: CellValue, ref: CellValue, order: CellValue=0) -> int | 
             continue
         if isinstance(v, numbers.Real) and (not isinstance(v, bool)):
             nums.append(float(v))
+    if nn not in nums:
+        return CoreXlError.NA
     if ascending:
         return 1 + sum((1 for v in nums if v < nn))
     return 1 + sum((1 for v in nums if v > nn))
 
-def reference_arithmetic_array(op: str, arr_left: Any, arr_right: Any) -> Any | CoreXlError:
+def reference_arithmetic_array(op: str, arr_left: Any, arr_right: Any, *, snap_near_zero: bool=False) -> Any | CoreXlError:
     """Element-wise arithmetic over broadcast object ndarrays.
 
     Per-element errors (operand sentinels, coercion failures, ``#DIV/0!``,
@@ -1809,7 +2958,18 @@ def reference_arithmetic_array(op: str, arr_left: Any, arr_right: Any) -> Any | 
         if isinstance(rn, CoreXlError):
             result[indices] = rn
             continue
-        result[indices] = apply_arithmetic(op, ln, rn)
+        result[indices] = apply_arithmetic(op, ln, rn, snap_near_zero=snap_near_zero)
+    return result
+
+def reference_compare_array(op: str, arr_left: Any, arr_right: Any) -> Any | CoreXlError:
+    """Element-wise comparison over broadcast object ndarrays (C-order, fail-fast)."""
+    import numpy as np
+    result = np.empty(arr_left.shape, dtype=object)
+    for indices in np.ndindex(arr_left.shape):
+        cell = compare_scalars(op, arr_left[indices], arr_right[indices])
+        if isinstance(cell, CoreXlError):
+            return cell
+        result[indices] = cell
     return result
 
 def right_chars(text: CellValue, num_chars: CellValue=1) -> str | CoreXlError:
@@ -1907,13 +3067,30 @@ def substitute_text(text: CellValue, old_text: CellValue, new_text: CellValue, i
     return s[:pos] + new_str + s[start:]
 
 def sum_cells(*args: CellValue) -> float | CoreXlError:
-    """Return the sum of numeric cells."""
-    total = 0.0
-    for value in _iter_aggregate_numbers(*args):
-        if isinstance(value, CoreXlError):
-            return value
-        total += value
-    return total
+    """Return the sum of numeric cells with Excel KB 78113 zero snapping.
+
+    Range and cell-reference arguments ignore blanks, text, and booleans;
+    direct scalar arguments coerce via `to_number`. If the last numeric
+    addition cancels the running total within Excel's 50-bit KB 78113
+    threshold, the residue snaps to exact `0.0`.
+    """
+    acc = _sum_and_count(*args)
+    if isinstance(acc, CoreXlError):
+        return acc
+    return acc[0]
+
+def sumproduct_operand(cell: CellValue) -> float | CoreXlError:
+    """Coerce one SUMPRODUCT array element.
+
+    Excel treats text and booleans in arrays as 0 (not `#VALUE!`); `--(cond)`
+    is the idiom that turns booleans into numbers first. `XlError` is a
+    `StrEnum`, so errors are checked before the `str` branch.
+    """
+    if isinstance(cell, CoreXlError):
+        return cell
+    if isinstance(cell, (str, bool)):
+        return 0.0
+    return to_number(cell)
 
 def sumproduct_cells(*args: CellValue) -> float | CoreXlError:
     """Return the sum of element-wise products across aligned array arguments."""
@@ -1928,51 +3105,34 @@ def sumproduct_cells(*args: CellValue) -> float | CoreXlError:
     for index0 in range(grids[0].size):
         product = 1.0
         for grid in grids:
-            cell = cast(CellValue, grid.at_flat(index0))
-            if isinstance(cell, CoreXlError):
-                return cell
-            if isinstance(cell, str):
-                number = 0.0
-            else:
-                number = to_number(cell)
-                if isinstance(number, CoreXlError):
-                    return number
+            number = sumproduct_operand(cast(CellValue, grid.at_flat(index0)))
+            if isinstance(number, CoreXlError):
+                return number
             product *= number
         result += product
     return result
 
 def text_format(value: CellValue, format_text: CellValue) -> str | CoreXlError:
-    """Format a value as text using a format string."""
+    """Format a value as text using an Excel format code (Excel `TEXT`).
+
+    Booleans pass through as `"TRUE"`/`"FALSE"`. Numeric values and numeric
+    strings are formatted with `format_excel_text`; non-numeric text uses a
+    4th text section or single-section `@` format when present, and otherwise
+    passes through unchanged.
+    """
     scalar = as_scalar(value)
     if isinstance(scalar, CoreXlError):
         return scalar
-    if isinstance(format_text, CoreXlError):
-        return format_text
-    fmt = to_string(format_text)
+    fmt_scalar = as_scalar(format_text)
+    if isinstance(fmt_scalar, CoreXlError):
+        return fmt_scalar
+    fmt = to_string(cast(CellValue, fmt_scalar))
+    if isinstance(scalar, bool):
+        return format_excel_text(scalar, fmt)
     n = to_number(cast(CellValue, scalar))
     if isinstance(n, CoreXlError):
-        return to_string(cast(CellValue, scalar))
-    if fmt == '0':
-        return str(int(round(n)))
-    if fmt == '0.0':
-        return f'{n:.1f}'
-    if fmt == '0.00':
-        return f'{n:.2f}'
-    if fmt == '0.000':
-        return f'{n:.3f}'
-    if fmt == '#,##0':
-        return f'{int(round(n)):,}'
-    if fmt == '#,##0.00':
-        return f'{n:,.2f}'
-    if fmt == '0%':
-        return f'{int(round(n * 100))}%'
-    if fmt == '0.0%':
-        return f'{n * 100:.1f}%'
-    if fmt == '0.00%':
-        return f'{n * 100:.2f}%'
-    if n == int(n):
-        return str(int(n))
-    return str(n)
+        return format_excel_text(to_string(cast(CellValue, scalar)), fmt)
+    return format_excel_text(n, fmt)
 
 def try_fastpath_arithmetic_array(op: str, arr_left: Any, arr_right: Any) -> Any | CoreXlError | None:
     return None
@@ -1983,7 +3143,7 @@ def try_fastpath_compare_array(op: str, arr_left: Any, arr_right: Any) -> Any | 
 def try_fastpath_concat_array(arr_left: Any, arr_right: Any) -> Any | None:
     return None
 
-def _apply_large_grid_binary(op: str | None, left: object, right: object, left_grid: Grid | None, right_grid: Grid | None, *, kind: str) -> FormulaValue | None:
+def _apply_large_grid_binary(op: str | None, left: object, right: object, left_grid: Grid | None, right_grid: Grid | None, *, kind: str, snap_near_zero: bool=False) -> FormulaValue | None:
     """Materialize large grids once, then run fastpath or reference loops.
 
     Returns `None` when operands are below ``MIN_OPERATOR_FASTPATH_CELLS`` (or
@@ -2028,12 +3188,13 @@ def _apply_large_grid_binary(op: str | None, left: object, right: object, left_g
             return _as_cell_result(fast)
         return _as_cell_result(reference_concat_array(arr_left, arr_right))
     assert op is not None
-    fast = try_fastpath_arithmetic_array(op, arr_left, arr_right)
-    if fast is not None:
-        return _as_cell_result(fast)
-    return _as_cell_result(reference_arithmetic_array(op, arr_left, arr_right))
+    if not snap_near_zero:
+        fast = try_fastpath_arithmetic_array(op, arr_left, arr_right)
+        if fast is not None:
+            return _as_cell_result(fast)
+    return _as_cell_result(reference_arithmetic_array(op, arr_left, arr_right, snap_near_zero=snap_near_zero))
 
-def _xl_arithmetic(op: str, left: FormulaValue, right: FormulaValue) -> FormulaValue:
+def _xl_arithmetic(op: str, left: FormulaValue, right: FormulaValue, *, snap_near_zero: bool=False) -> FormulaValue:
     if isinstance(left, CoreXlError):
         return left
     if isinstance(right, CoreXlError):
@@ -2041,17 +3202,17 @@ def _xl_arithmetic(op: str, left: FormulaValue, right: FormulaValue) -> FormulaV
     left_grid = Grid.wrap(left)
     right_grid = Grid.wrap(right)
     if left_grid is not None or right_grid is not None:
-        large = _apply_large_grid_binary(op, left, right, left_grid, right_grid, kind='arithmetic')
+        large = _apply_large_grid_binary(op, left, right, left_grid, right_grid, kind='arithmetic', snap_near_zero=snap_near_zero)
         if large is not None:
             return large
-        return cast(FormulaValue, map_arithmetic(op, left, right))
+        return cast(FormulaValue, map_arithmetic(op, left, right, snap_near_zero=snap_near_zero))
     ln = to_number(left)
     rn = to_number(right)
     if isinstance(ln, CoreXlError):
         return ln
     if isinstance(rn, CoreXlError):
         return rn
-    return apply_arithmetic(op, ln, rn)
+    return apply_arithmetic(op, ln, rn, snap_near_zero=snap_near_zero)
 
 def _xl_compare(op: str, left: FormulaValue, right: FormulaValue) -> FormulaValue:
     if isinstance(left, CoreXlError):
@@ -2089,40 +3250,16 @@ def upper_text(text: CellValue) -> str | CoreXlError:
     return to_string(cast(CellValue, scalar)).upper()
 
 def value_from_text(text: CellValue) -> float | CoreXlError:
-    """Convert locale-formatted text to a number (Excel VALUE)."""
+    """Convert locale-formatted text to a number (Excel VALUE).
+
+    Unlike `NUMBERVALUE`, empty or all-space text is `#VALUE!`.
+    """
+    if isinstance(text, str) and text.strip() == '':
+        return CoreXlError.VALUE
     parsed = numbervalue_parse(text)
     if parsed is CoreXlError.VALUE and isinstance(text, str):
         return to_number(text)
     return parsed
-
-def vlookup_cells(lookup_value: object, table_array: object, col_index_num: object, range_lookup: object=True) -> Scalar:
-    """Excel VLOOKUP over a lazy grid or nested-list array."""
-    cn = to_number(cast(CellValue, col_index_num))
-    if isinstance(cn, CoreXlError):
-        return cn
-    col_index = int(cn)
-    if col_index < 1:
-        return CoreXlError.VALUE
-    grid = Grid.wrap(table_array)
-    if grid is None:
-        return CoreXlError.VALUE
-    if col_index > grid.ncols:
-        return CoreXlError.REF
-    exact_match = not bool(range_lookup)
-    if exact_match:
-        for i in range(grid.nrows):
-            if _values_match(lookup_value, grid.at(i, 0)):
-                return grid.at(i, col_index - 1)
-        return CoreXlError.NA
-    last_match_idx = None
-    for i in range(grid.nrows):
-        if _compare_values(grid.at(i, 0), lookup_value) <= 0:
-            last_match_idx = i
-        else:
-            break
-    if last_match_idx is None:
-        return CoreXlError.NA
-    return grid.at(last_match_idx, col_index - 1)
 
 @lru_cache(maxsize=256)
 def wildcard_regex(pattern: str, *, anchored: bool, trailing_tilde_literal: bool=True) -> re.Pattern[str]:
@@ -2165,22 +3302,60 @@ def wildcard_regex(pattern: str, *, anchored: bool, trailing_tilde_literal: bool
         out.append('\\Z')
     return re.compile(''.join(out), re.IGNORECASE | re.DOTALL)
 
+def _criteria_equals(cell_value: CellValue, target: float | bool | str) -> bool:
+    """Equality criterion: numbers also match numeric text; text honours wildcards."""
+    if isinstance(target, str):
+        if not isinstance(cell_value, str):
+            return False
+        if any((ch in target for ch in '*?~')):
+            return wildcard_regex(target, anchored=True).match(cell_value) is not None
+        return excel_casefold(cell_value) == excel_casefold(target)
+    if isinstance(target, bool):
+        return isinstance(cell_value, bool) and cell_value == target
+    if isinstance(cell_value, bool) or cell_value is None:
+        return False
+    if isinstance(cell_value, numbers.Real):
+        return compare_numbers(float(cell_value), target) == 0
+    if isinstance(cell_value, str):
+        parsed = try_coerce_string_to_float(cell_value)
+        return parsed is not None and compare_numbers(parsed, target) == 0
+    return False
+
+def _exact_match(lookup: object, cell: object, *, wildcards: bool) -> bool:
+    """Excel exact-match equality for lookups.
+
+    Values match only within one type (`1` never matches `"1"` or `TRUE`); text
+    compares case-insensitively and, when `wildcards` is set, honours `*`, `?`
+    and `~`. Blank and error cells never match; a blank lookup value is `0`.
+    """
+    lookup = _as_scalar(lookup)
+    cell = _as_scalar(cell)
+    if cell is None or isinstance(cell, CoreXlError) or isinstance(lookup, CoreXlError):
+        return False
+    if isinstance(lookup, str) and wildcards and any((ch in lookup for ch in '*?~')):
+        return isinstance(cell, str) and wildcard_regex(lookup, anchored=True).match(cell) is not None
+    return excel_compare_key(lookup) == excel_compare_key(cell)
+
 def _value_matches_criteria(cell_value: CellValue, criteria: CellValue) -> bool:
+    """Excel COUNTIF/AVERAGEIF/SUMIF/SUMIFS criteria matching.
+
+    Equality coerces numeric text (`10` matches `"10"`); ordering never crosses
+    types; `"<>x"` is the complement of `"=x"` (so it matches blanks and text);
+    `"="` matches only blank cells while `""` also matches empty text. Error
+    cells match only an explicit matching error criterion (or `"<>..."`).
+    """
     if isinstance(criteria, CoreXlError):
         return cell_value is criteria
     if not isinstance(criteria, str):
-        target = criteria
         if isinstance(cell_value, CoreXlError):
             return False
-        if target is None:
+        if criteria is None:
             return cell_value is None
-        if isinstance(target, bool):
-            b = to_bool(cell_value)
-            return not isinstance(b, CoreXlError) and b == target
-        if isinstance(target, (int, float)) and (not isinstance(target, bool)):
-            vn = to_number(cell_value)
-            return not isinstance(vn, CoreXlError) and vn == float(target)
-        return excel_casefold(to_string(cell_value)) == excel_casefold(to_string(target))
+        if isinstance(criteria, bool):
+            return _criteria_equals(cell_value, criteria)
+        if isinstance(criteria, numbers.Real):
+            return _criteria_equals(cell_value, float(criteria))
+        return _criteria_equals(cell_value, to_string(criteria))
     op, rhs = _parse_countif_criteria(criteria)
     if isinstance(cell_value, CoreXlError):
         rhs_err = CoreXlError.from_text(rhs)
@@ -2189,23 +3364,15 @@ def _value_matches_criteria(cell_value: CellValue, criteria: CellValue) -> bool:
         if op == '<>':
             return rhs_err is not cell_value
         return False
-    if op is None:
-        if any((ch in rhs for ch in ('*', '?', '~'))):
-            if not isinstance(cell_value, str):
-                return False
-            rx = wildcard_regex(rhs, anchored=True)
-            return rx.match(cell_value) is not None
-        return excel_casefold(to_string(cell_value)) == excel_casefold(rhs)
-    try:
-        rhs_num = float(rhs) if rhs != '' else 0.0
-    except ValueError:
-        rhs_num = None
-    if rhs_num is not None:
-        vn = to_number(cell_value)
-        if isinstance(vn, CoreXlError):
-            return op == '<>'
-        return _criteria_compare(op, vn, rhs_num)
-    return _criteria_compare(op, excel_casefold(to_string(cell_value)), excel_casefold(rhs))
+    if op is None or op == '=':
+        if rhs == '':
+            return cell_value is None or (op is None and cell_value == '')
+        return _criteria_equals(cell_value, _criteria_operand(rhs))
+    if op == '<>':
+        if rhs == '':
+            return cell_value is not None
+        return not _criteria_equals(cell_value, _criteria_operand(rhs))
+    return _criteria_orders(cell_value, op, _criteria_operand(rhs))
 
 def _positions_matching_all(size: int, pairs: list[tuple[Grid, CellValue]]) -> Iterator[int]:
     """Yield flat positions where every `(grid, criteria)` pair matches.
@@ -2273,6 +3440,57 @@ def countif_cells(range_values: CellValue, criteria: CellValue) -> int | CoreXlE
     if isinstance(criteria, CoreXlError):
         return criteria
     return sum((1 for v in _iter_arg_cells(range_values) if _value_matches_criteria(v, criteria)))
+
+def hlookup_cells(lookup_value: object, table_array: object, row_index_num: object, range_lookup: object=True) -> Scalar:
+    """Excel HLOOKUP over a lazy grid or nested-list array."""
+    if isinstance(lookup_value, CoreXlError):
+        return lookup_value
+    rn = to_number(cast(CellValue, row_index_num))
+    if isinstance(rn, CoreXlError):
+        return rn
+    row_index = int(rn)
+    if row_index < 1:
+        return CoreXlError.VALUE
+    grid = Grid.wrap(table_array)
+    if grid is None:
+        return CoreXlError.VALUE
+    if row_index > grid.nrows:
+        return CoreXlError.REF
+    exact_match = not bool(range_lookup)
+    if exact_match:
+        for i in range(grid.ncols):
+            if _exact_match(lookup_value, grid.at(0, i), wildcards=True):
+                return grid.at(row_index - 1, i)
+        return CoreXlError.NA
+    last_match_idx = _approximate_match_index((grid.at(0, i) for i in range(grid.ncols)), lookup_value)
+    if last_match_idx is None:
+        return CoreXlError.NA
+    return grid.at(row_index - 1, last_match_idx)
+
+def match_cells(lookup_value: object, lookup_array: object, match_type: object=1) -> int | CoreXlError:
+    """Excel MATCH over a lazy grid or nested-list array."""
+    if isinstance(lookup_value, CoreXlError):
+        return lookup_value
+    if isinstance(lookup_array, CoreXlError):
+        return lookup_array
+    mt = to_number(cast(CellValue, match_type))
+    if isinstance(mt, CoreXlError):
+        return mt
+    match_type_int = int(mt)
+    grid = Grid.wrap(lookup_array)
+    if grid is None:
+        grid_wrapped = Grid.wrap([[lookup_array]])
+        assert grid_wrapped is not None
+        grid = grid_wrapped
+    if grid.nrows > 1 and grid.ncols > 1:
+        return CoreXlError.NA
+    if match_type_int == 0:
+        for i in range(grid.size):
+            if _exact_match(lookup_value, grid.at_flat(i), wildcards=True):
+                return i + 1
+        return CoreXlError.NA
+    last_match_idx = _approximate_match_index((grid.at_flat(i) for i in range(grid.size)), lookup_value, descending=match_type_int < 0)
+    return CoreXlError.NA if last_match_idx is None else last_match_idx + 1
 
 def search_text(find_text: CellValue, within_text: CellValue, start_num: CellValue=1) -> int | CoreXlError:
     """Return the 1-based position of `find_text` in `within_text` (Excel `SEARCH`).
@@ -2393,8 +3611,34 @@ def sumifs_cells(sum_range: CellValue, *criteria_pairs: CellValue) -> float | Co
         total = added
     return total
 
-def _core_add(left: FormulaValue, right: FormulaValue) -> FormulaValue:
-    return _xl_arithmetic('+', left, right)
+def vlookup_cells(lookup_value: object, table_array: object, col_index_num: object, range_lookup: object=True) -> Scalar:
+    """Excel VLOOKUP over a lazy grid or nested-list array."""
+    if isinstance(lookup_value, CoreXlError):
+        return lookup_value
+    cn = to_number(cast(CellValue, col_index_num))
+    if isinstance(cn, CoreXlError):
+        return cn
+    col_index = int(cn)
+    if col_index < 1:
+        return CoreXlError.VALUE
+    grid = Grid.wrap(table_array)
+    if grid is None:
+        return CoreXlError.VALUE
+    if col_index > grid.ncols:
+        return CoreXlError.REF
+    exact_match = not bool(range_lookup)
+    if exact_match:
+        for i in range(grid.nrows):
+            if _exact_match(lookup_value, grid.at(i, 0), wildcards=True):
+                return grid.at(i, col_index - 1)
+        return CoreXlError.NA
+    last_match_idx = _approximate_match_index((grid.at(i, 0) for i in range(grid.nrows)), lookup_value)
+    if last_match_idx is None:
+        return CoreXlError.NA
+    return grid.at(last_match_idx, col_index - 1)
+
+def _core_add(left: FormulaValue, right: FormulaValue, *, snap_near_zero: bool=False) -> FormulaValue:
+    return _xl_arithmetic('+', left, right, snap_near_zero=snap_near_zero)
 
 def _shared_averageif(range_values: CellValue, criteria: CellValue, average_range: CellValue | None=None) -> float:
     """Return the average of cells matching criteria, raising on Excel errors."""
@@ -2408,15 +3652,16 @@ def _shared_concatenate(*args: CellValue) -> str:
     return raise_if_sentinel_str(concatenate_cells(*args))
 
 def _shared_count(*args: CellValue) -> int:
-    count = 0
-    for v in flatten(*args):
-        if isinstance(v, (int, float)) and (not isinstance(v, bool)):
-            count += 1
-    return count
+    """Count numbers via the shared Excel `COUNT` implementation (never raises)."""
+    return count_cells(*args)
 
 def _shared_countif(range_values: CellValue, criteria: CellValue) -> int:
     """Count cells matching criteria, raising on Excel errors."""
     return raise_if_sentinel_int(countif_cells(range_values, criteria))
+
+def _shared_day(*args: object) -> int:
+    """Return the day of the month of an Excel date serial or `date`/`datetime`, raising on Excel errors."""
+    return raise_if_sentinel_int(day_of_date(*args))
 
 def _core_div(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_arithmetic('/', left, right)
@@ -2530,6 +3775,10 @@ def _shared_mid(text: CellValue, start_num: CellValue, num_chars: CellValue) -> 
     """Return characters from the middle of text, raising on Excel errors."""
     return raise_if_sentinel_str(mid_chars(text, start_num, num_chars))
 
+def _shared_month(*args: object) -> int:
+    """Return the month of an Excel date serial or `date`/`datetime`, raising on Excel errors."""
+    return raise_if_sentinel_int(month_of_date(*args))
+
 def _core_mul(left: FormulaValue, right: FormulaValue) -> FormulaValue:
     return _xl_arithmetic('*', left, right)
 
@@ -2543,7 +3792,7 @@ def _shared_npv(rate: CellValue, *values: CellValue) -> float:
     """Return net present value, raising on Excel errors."""
     return raise_if_sentinel_float(npv_cells(rate, *values))
 
-def _shared_numbervalue(text: CellValue, decimal_separator: CellValue='.', group_separator: CellValue=',') -> float:
+def _shared_numbervalue(text: CellValue, decimal_separator: CellValue='.', group_separator: CellValue=None) -> float:
     """Convert text to a number, raising on Excel errors."""
     return raise_if_sentinel_float(numbervalue_parse(text, decimal_separator, group_separator))
 
@@ -2577,8 +3826,8 @@ def _shared_stdev(*args: CellValue) -> float:
     """Return sample standard deviation, raising on Excel errors."""
     return raise_if_sentinel_float(stdev_cells(*args))
 
-def _core_sub(left: FormulaValue, right: FormulaValue) -> FormulaValue:
-    return _xl_arithmetic('-', left, right)
+def _core_sub(left: FormulaValue, right: FormulaValue, *, snap_near_zero: bool=False) -> FormulaValue:
+    return _xl_arithmetic('-', left, right, snap_near_zero=snap_near_zero)
 
 def _shared_substitute(text: CellValue, old_text: CellValue, new_text: CellValue, *rest: CellValue) -> str:
     """Replace occurrences of `old_text` with `new_text`, raising on Excel errors."""
@@ -2609,7 +3858,15 @@ def _shared_upper(text: CellValue) -> str:
     return raise_if_sentinel_str(upper_text(text))
 
 def xlookup_cells(lookup_value: object, lookup_array: object, return_array: object, if_not_found: object=None, match_mode: object=0, search_mode: object=1) -> object:
-    """Excel XLOOKUP (exact match; search forward or backward)."""
+    """Excel XLOOKUP.
+
+    `match_mode` is `0` (exact), `-1` / `1` (exact, else the next smaller /
+    larger value in Excel's number < text < logical order) or `2` (wildcard).
+    `search_mode` `-1` scans last-to-first; the binary modes `2` / `-2` assume
+    sorted keys, where a forward scan finds the same match.
+    """
+    if isinstance(lookup_value, CoreXlError):
+        return lookup_value
     mm = to_number(cast(CellValue, match_mode))
     if isinstance(mm, CoreXlError):
         return mm
@@ -2618,9 +3875,9 @@ def xlookup_cells(lookup_value: object, lookup_array: object, return_array: obje
         return sm
     mm_i = int(mm)
     sm_i = int(sm)
-    if mm_i != 0:
+    if mm_i not in (-1, 0, 1, 2):
         return CoreXlError.VALUE
-    if sm_i not in (1, -1):
+    if sm_i not in (1, -1, 2, -2):
         return CoreXlError.VALUE
     keys = Grid.wrap(lookup_array)
     vals = Grid.wrap(return_array)
@@ -2628,14 +3885,37 @@ def xlookup_cells(lookup_value: object, lookup_array: object, return_array: obje
         return CoreXlError.VALUE
     if keys.size != vals.size:
         return CoreXlError.VALUE
-    idxs = range(keys.size) if sm_i == 1 else range(keys.size - 1, -1, -1)
+    idxs = range(keys.size - 1, -1, -1) if sm_i == -1 else range(keys.size)
     for i in idxs:
-        if _values_match(lookup_value, keys.at_flat(i)):
+        if _exact_match(lookup_value, keys.at_flat(i), wildcards=mm_i == 2):
             return vals.at_flat(i)
+    if mm_i in (-1, 1):
+        target = excel_compare_key(cast(CellValue, _as_scalar(lookup_value)))
+        best: int | None = None
+        best_key: tuple[int, float | str | bool] | None = None
+        for i in idxs:
+            cell = _as_scalar(keys.at_flat(i))
+            if cell is None or isinstance(cell, CoreXlError):
+                continue
+            key = excel_compare_key(cast(CellValue, cell))
+            smaller = _key_before(key, target) and (best_key is None or _key_before(best_key, key))
+            larger = _key_before(target, key) and (best_key is None or _key_before(key, best_key))
+            if mm_i == -1 and smaller or (mm_i == 1 and larger):
+                best, best_key = (i, key)
+        if best is not None:
+            return vals.at_flat(best)
     return CoreXlError.NA if if_not_found is None else if_not_found
 
 def _shared_xlookup(lookup_value: CellValue, lookup_array: CellValue, return_array: CellValue, if_not_found: CellValue=None, match_mode: CellValue=0, search_mode: CellValue=1) -> CellValue:
     return _raise_if_error(xlookup_cells(lookup_value, lookup_array, return_array, if_not_found, match_mode, search_mode))
+
+def year_of_date(*args: object) -> int | CoreXlError:
+    """Return the year (1900..9999) of an Excel date (Excel `YEAR`)."""
+    return _extract_date_part(args, 0)
+
+def _shared_year(*args: object) -> int:
+    """Return the year of an Excel date serial or `date`/`datetime`, raising on Excel errors."""
+    return raise_if_sentinel_int(year_of_date(*args))
 
 def _column_letter(index: int) -> str:
     """Return worksheet column letters for a 1-based column index."""
@@ -2801,9 +4081,11 @@ def _as_number(value: object) -> float:
     return float(number)
 
 
-def xl_add(left: object, right: object) -> object:
+def xl_add(left: object, right: object, *, snap_near_zero: bool = False) -> object:
     """Excel `+` via `core.operators.xl_add`."""
-    return _adapt_core(_core_add(_arith_operand(left), _arith_operand(right)))
+    return _adapt_core(
+        _core_add(_arith_operand(left), _arith_operand(right), snap_near_zero=snap_near_zero)
+    )
 
 
 def xl_concat(left: object, right: object) -> object:
@@ -2813,9 +4095,11 @@ def xl_concat(left: object, right: object) -> object:
     return _adapt_core(_core_concat(_as_formula(left), _as_formula(right)))
 
 
-def xl_sub(left: object, right: object) -> object:
+def xl_sub(left: object, right: object, *, snap_near_zero: bool = False) -> object:
     """Excel `-` via `core.operators.xl_sub`."""
-    return _adapt_core(_core_sub(_arith_operand(left), _arith_operand(right)))
+    return _adapt_core(
+        _core_sub(_arith_operand(left), _arith_operand(right), snap_near_zero=snap_near_zero)
+    )
 
 
 def xl_mul(left: object, right: object) -> object:
@@ -3045,13 +4329,21 @@ def xl_choose_range(index: object, cells: Range) -> object:
 
 
 def xl_lookup_cell(measure: object, workbook: object) -> object:
-    """Return `measure`, restoring `workbook`'s Excel type after dtype stringify.
+    """Return `measure`, restoring `workbook`'s Excel type after dtype coercion.
 
     INDEX/MATCH tables still read the bound series so `overrides` apply. A
-    string measure that is only `str(workbook)` is the series dtype hiding a
-    number or bool; Excel `INDEX` returns the worksheet type.
+    string measure that is only `str(workbook)`, or a numeric `0`/`1` measure
+    coerced from a workbook bool, is the series dtype hiding a worksheet value;
+    Excel lookups return the worksheet type.
     """
-    if measure == workbook:
+    if (
+        isinstance(workbook, bool)
+        and not isinstance(measure, bool)
+        and isinstance(measure, int | float)
+        and measure == float(workbook)
+    ):
+        return workbook
+    if measure == workbook and isinstance(measure, bool) == isinstance(workbook, bool):
         return measure
     if isinstance(measure, str) and measure == str(workbook):
         return workbook
@@ -3107,10 +4399,10 @@ def xl_index(array: object, row_num: object = None, col_num: object = None) -> o
     return _raise_stored_error(index_cells(array, row_num, col_num))
 
 
-def xl_match(lookup: object, lookup_array: object, match_type: int = 0) -> int:
+def xl_match(lookup: object, lookup_array: object, match_type: object = 1) -> int:
     """Excel `MATCH` via `core.lookup_funcs.match_cells`."""
     _raise_stored_error(lookup)
-    result = match_cells(lookup, _as_core_cells(lookup_array), match_type)
+    result = match_cells(lookup, _shared_operand(lookup_array), _as_core_cells(match_type))
     adapted = _adapt_core(result)
     if not isinstance(adapted, int | float):
         raise TypeError(f"MATCH returned {type(adapted).__name__}")
@@ -3127,7 +4419,9 @@ def xl_vlookup(
     _raise_stored_error(lookup)
     _raise_stored_error(col_index_num)
     _raise_stored_error(range_lookup)
-    return _raise_stored_error(vlookup_cells(lookup, table_array, col_index_num, range_lookup))
+    return _raise_stored_error(
+        vlookup_cells(lookup, _shared_operand(table_array), col_index_num, range_lookup)
+    )
 
 
 def _call_shared(function: Callable[..., object], *args: object) -> object:
@@ -3355,6 +4649,21 @@ def xl_lookup(*args: object) -> object:
 def xl_xlookup(*args: object) -> object:
     """Look up corresponding arrays with shared Excel semantics."""
     return _shared_value(_shared_xlookup, *args)
+
+
+def xl_year(*args: object) -> object:
+    """Return the year of an Excel date with the shared Excel implementation."""
+    return _shared_value(_shared_year, *args)
+
+
+def xl_month(*args: object) -> object:
+    """Return the month of an Excel date with the shared Excel implementation."""
+    return _shared_value(_shared_month, *args)
+
+
+def xl_day(*args: object) -> object:
+    """Return the day of an Excel date with the shared Excel implementation."""
+    return _shared_value(_shared_day, *args)
 
 
 def xl_at(values: Sequence[_SelectedT], index: object) -> _SelectedT:
