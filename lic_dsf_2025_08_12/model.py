@@ -18625,7 +18625,6 @@ class Model(_BoundInputs):
     def _pv_base_discount_repayment_schedule__raw(self) -> data.Series[float | str | None]:
         return internals.pv_base_discount_repayment_schedule(
             pv_base_ida_scale_name=data.PV_BASE_IDA_SCALE_NAME,
-            pv_base_ida_scale_short_name=data.PV_BASE_IDA_SCALE_SHORT_NAME,
             pv_base_ida_terms_repayment_schedule=self._pv_base_ida_terms_repayment_schedule__raw,
             pv_base_ida_scale_new_product_count=data.PV_BASE_IDA_SCALE_NEW_PRODUCT_COUNT,
             pv_base_ida_terms_schedule_column_index=self._pv_base_ida_terms_schedule_column_index__raw,
